@@ -62,7 +62,7 @@ const Room103 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
   // ✅ 新增：手机数据配置（根据文档）
   const phone103Config = {
     password: 'r',
-    passwordHint: '世界的中心是什么',
+    passwordHint: '世界的中心是什么\nWhat is in the middle of the world?', // 实现换行效果
     apps: ['wechat'],  // 赵青手机只有微信
     chatData: {
       contacts: [

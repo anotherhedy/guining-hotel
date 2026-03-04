@@ -599,6 +599,173 @@ html, body {
   cursor: grabbing;
 }
 
+.clue-card.success-gray {
+   border-left-color: #555;
+   background-color: rgba(30, 30, 30, 0.8);
+   box-shadow: none;
+   opacity: 0.6;
+ }
+ 
+ .clue-card.success-gray .clue-main-title {
+   color: #888;
+   text-decoration: line-through;
+ }
+
+.clue-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.clue-main-title {
+  flex-shrink: 0;
+}
+
+.t1-tag {
+  background: #500000;
+  color: #ff8a80;
+  font-size: 0.7rem;
+  padding: 1px 4px;
+  border-radius: 2px;
+  border: 1px solid #8b0000;
+  font-weight: bold;
+}
+
+.custom-clue-label {
+  color: #ffb74d;
+  font-size: 0.75rem;
+  font-style: italic;
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(255, 183, 77, 0.1);
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+.custom-label-input {
+  display: none; /* Hide old input completely */
+}
+
+/* ---------------- Modal & Overlay ---------------- */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-content {
+  background-color: rgba(20, 20, 20, 0.95);
+  border: 2px solid #8b0000;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 0 30px rgba(139, 0, 0, 0.3);
+  color: #ddd;
+  width: 90%;
+  max-width: 380px; /* 缩小宽度 */
+  position: relative;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #500000;
+  padding-bottom: 0.5rem;
+}
+
+.modal-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.modal-body {
+  margin-top: 1rem;
+  line-height: 1.6;
+}
+
+.detail-item {
+  margin-bottom: 1rem;
+  line-height: 1.6;
+  color: #ccc;
+  text-align: left;
+}
+
+/* Inline Edit Tag Styles */
+.inline-edit-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+.inline-tag-input {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #444;
+  color: #ffb74d;
+  padding: 0.6rem;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.inline-tag-input:focus {
+  border-color: #8b0000;
+  box-shadow: 0 0 5px rgba(139, 0, 0, 0.3);
+}
+
+.inline-edit-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.8rem;
+}
+
+.inline-btn {
+  padding: 0.4rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: bold;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.inline-btn.confirm {
+  background-color: #8b0000;
+  color: white;
+}
+
+.inline-btn.confirm:hover {
+  background-color: #a00000;
+  box-shadow: 0 0 8px rgba(139, 0, 0, 0.4);
+}
+
+.inline-btn.cancel {
+  background-color: transparent;
+  color: #888;
+  border-color: #444;
+}
+
+.inline-btn.cancel:hover {
+  color: #ccc;
+  border-color: #666;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
 /* ---------------- Truth Review ---------------- */
 .truth-review-section {
   margin-top: 1rem;
@@ -1357,51 +1524,6 @@ html, body {
 }
 
 
-
-/* Modal Overlay */
-.modal-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.85);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 2000; /* Highest z-index */
-  animation: fadeIn 0.2s ease;
-}
-
-/* Modal Content Base */
-.modal-content {
-  background-color: rgba(20, 20, 20, 0.95);
-  border: 2px solid #8b0000;
-  border-radius: 8px;
-  padding: 1.5rem;
-  box-shadow: 0 0 30px rgba(139, 0, 0, 0.3);
-  color: #ddd;
-  min-width: 300px;
-  max-width: 500px;
-  position: relative;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #500000;
-  padding-bottom: 0.5rem;
-}
-
-.modal-title {
-  margin: 0;
-  color: #fff;
-  font-size: 1.2rem;
-}
-
-.modal-body {
-  margin-top: 1rem;
-  line-height: 1.6;
-}
 
 /* Specific Modal Styles */
 .clue-detail-modal {

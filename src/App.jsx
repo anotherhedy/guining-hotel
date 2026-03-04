@@ -66,6 +66,8 @@ function App() {
   const [inventory, setInventory] = useState(() => JSON.parse(localStorage.getItem('inventory')) || [])
   const [notification, setNotification] = useState(null)
   const [selectedClue, setSelectedClue] = useState(null)
+  const [isEditingTag, setIsEditingTag] = useState(false)
+  const [tempTagValue, setTempTagValue] = useState('')
   
   // 203 Room States
   const [isJiangXiaoliTruth1Unlocked, setIsJiangXiaoliTruth1Unlocked] = useState(() => JSON.parse(localStorage.getItem('isJiangXiaoliTruth1Unlocked')) || false)
@@ -92,6 +94,9 @@ function App() {
   const [hasTriggeredTruthAll, setHasTriggeredTruthAll] = useState(() => JSON.parse(localStorage.getItem('hasTriggeredTruthAll')) || false)
   const [hasTriggeredTruth2All, setHasTriggeredTruth2All] = useState(() => JSON.parse(localStorage.getItem('hasTriggeredTruth2All')) || false)
   const [finalChoice, setFinalChoice] = useState(null)
+  const [deathMessageCount, setDeathMessageCount] = useState(() => JSON.parse(localStorage.getItem('deathMessageCount')) || 0)
+  const [showHiddenOptions, setShowHiddenOptions] = useState(() => JSON.parse(localStorage.getItem('showHiddenOptions')) || false)
+  const [triggeredHiddenChoices, setTriggeredHiddenChoices] = useState(() => JSON.parse(localStorage.getItem('triggeredHiddenChoices')) || [])
 
   const roomCorpseMap = { '101': 0, '102': 1, '103': 2, '201': 1, '202': 1, '203': 2 }
 
@@ -135,7 +140,10 @@ function App() {
     localStorage.setItem('truth2CompletedNames', JSON.stringify(truth2CompletedNames))
     localStorage.setItem('hasTriggeredTruthAll', JSON.stringify(hasTriggeredTruthAll))
     localStorage.setItem('hasTriggeredTruth2All', JSON.stringify(hasTriggeredTruth2All))
-  }, [gameStatus, inventory, isJiangXiaoliTruth1Unlocked, unlockedHiddenIds, visitedRooms, hasTriggeredFiveCorpses, hasTriggeredDialogue1_5, canTriggerDialogue1_5, canTriggerDialogue3, showFinalChoiceModal, chatHistory, unlockedRooms, truth1CompletedNames, truth2CompletedNames, hasTriggeredTruthAll, hasTriggeredTruth2All])
+    localStorage.setItem('deathMessageCount', JSON.stringify(deathMessageCount))
+    localStorage.setItem('showHiddenOptions', JSON.stringify(showHiddenOptions))
+    localStorage.setItem('triggeredHiddenChoices', JSON.stringify(triggeredHiddenChoices))
+  }, [gameStatus, inventory, isJiangXiaoliTruth1Unlocked, unlockedHiddenIds, visitedRooms, hasTriggeredFiveCorpses, hasTriggeredDialogue1_5, canTriggerDialogue1_5, canTriggerDialogue3, showFinalChoiceModal, chatHistory, unlockedRooms, truth1CompletedNames, truth2CompletedNames, hasTriggeredTruthAll, hasTriggeredTruth2All, deathMessageCount, showHiddenOptions, triggeredHiddenChoices])
 
   const clearSave = () => {
     localStorage.clear()
@@ -285,7 +293,8 @@ function App() {
       id: clue.clueId,
       title: `${clue.clueName}`,
       content: clue.clueDesc,
-      detail: clue.detail
+      detail: clue.detail,
+      customLabel: '' // 初始化自定义标签
     };
     setInventory(prev => {
       const newInventory = [...prev, newClue];
@@ -330,11 +339,19 @@ function App() {
     setInventory(prev => [...prev, {
       id: normalized,
       title: titleMap[normalized] || '线索：死神线索',
-      content: contentMap[normalized] || ''
+      content: contentMap[normalized] || '',
+      customLabel: '' // 初始化自定义标签
     }])
     
     setNotification(`已收集线索：${titleMap[normalized]}`)
     setTimeout(() => setNotification(null), 2000)
+  }
+
+  // 更新自定义标签
+  const handleUpdateCustomLabel = (id, label) => {
+    setInventory(prev => prev.map(item => 
+      item.id === id ? { ...item, customLabel: label } : item
+    ))
   }
   
   const handleTriggerDialogue1_5 = () => {
@@ -395,6 +412,9 @@ function App() {
 
   const handleSendMessage = () => {
     if (!inputValue.trim()) return
+    const currentCount = deathMessageCount + 1
+    setDeathMessageCount(currentCount)
+
     const newMessage = {
       id: chatHistory.length + 1,
       sender: 'user',
@@ -408,15 +428,65 @@ function App() {
 
     // Death automatic response
     setTimeout(() => {
+      let responseText = '在忙，勿cue'
+      const bothTriggered = triggeredHiddenChoices.includes('identity') && triggeredHiddenChoices.includes('commission')
+
+      if (bothTriggered) {
+        responseText = '在忙，勿cue'
+      } else if (currentCount === 3) {
+        responseText = '什么事？'
+        setShowHiddenOptions(true)
+      } else if (currentCount > 3) {
+        if (!showHiddenOptions) {
+          responseText = '什么事？'
+          setShowHiddenOptions(true)
+        } else {
+          responseText = '在忙，勿cue'
+        }
+      }
+
       const deathResponse = {
         id: chatHistory.length + 2,
         sender: 'death',
-        text: '在忙，勿cue',
+        text: responseText,
         type: 'text'
       }
       setChatHistory(prev => [...prev, deathResponse])
       setDisplayedMessages(prev => [...prev, deathResponse])
     }, 1000)
+  }
+
+  const handleHiddenChoice = (choice) => {
+     setShowHiddenOptions(false)
+     setTriggeredHiddenChoices(prev => prev.includes(choice) ? prev : [...prev, choice])
+     let dialogLines = []
+    
+    if (choice === 'identity') {
+      dialogLines = [
+        { sender: 'user', text: '你真的是死神？', type: 'text' },
+        { sender: 'user', text: '现在还处理跨国业务吗？', type: 'text' },
+        { sender: 'death', text: '我隶属于地府驻人间办事处。', type: 'text' },
+        { sender: 'death', text: '真名不可说，你叫我“死神”就好，只是个代号罢了。', type: 'text' }
+      ]
+    } else if (choice === 'commission') {
+      dialogLines = [
+        { sender: 'user', text: '为什么找我，是我有什么特殊之处吗？', type: 'text' },
+        { sender: 'death', text: '随便选的。', type: 'text' },
+        { sender: 'death', text: '如果你不想做，我也可以找别人。', type: 'text' },
+        { sender: 'user', text: '行行行……', type: 'text' }
+      ]
+    }
+
+    setChatHistory(prev => {
+      let nextId = prev.length + 1
+      const appended = dialogLines.map(line => ({
+        id: nextId++,
+        sender: line.sender === 'death' ? 'death' : 'user',
+        text: line.text,
+        type: line.type
+      }))
+      return [...prev, ...appended]
+    })
   }
   
   const handleRoomClick = (room) => {
@@ -752,10 +822,14 @@ function App() {
               <p>2.一般情况下，1 个线索碎片仅对应 1 个人；</p>
               <p>3.旅馆房间需要输入对应住户名称解锁，203 未上锁；</p>
               <p>4.房间内可交互物品点击会有提示，收集的线索会在右侧线索栏展示。</p>
+              <p>5.支持线索的文字标记，在线索详情处，推荐标记住户姓名。</p>
               {hasTriggeredTruthAll && (
-                <p style={{ color: '#ff8a80', fontWeight: 'bold', borderBottom: '1px solid rgba(255, 138, 128, 0.3)' }}>
-                  5.本游戏有2种真相，每个线索都会被用到，同一个人物的真相2有1-2个线索与真相1相同（奇怪，刚才有这条吗）
-                </p>
+                <div style={{ color: '#ff8a80', fontWeight: 'bold', borderTop: '1px dashed rgba(255, 138, 128, 0.3)', marginTop: '10px', paddingTop: '10px' }}>
+                  <p>6. 开启【真相 2】探索：</p>
+                  <p style={{ fontSize: '0.9rem', opacity: 0.9 }}>· 所有线索碎片将被重新使用，请寻找新的组合方案；</p>
+                  <p style={{ fontSize: '0.9rem', opacity: 0.9 }}>· 同一人物的真相 2 与真相 1 可能共享 1-2 个线索；</p>
+                  <p style={{ fontSize: '0.9rem', opacity: 0.9 }}>· 线索旁的 “t1” 标签表示其曾属于真相 1。</p>
+                </div>
               )}
             </div>
             <button className="modal-btn confirm" onClick={() => setShowGameTips(false)}>
@@ -786,17 +860,57 @@ function App() {
                   Object.entries(getGroupedInventory()).map(([groupName, items]) => (
                     <div key={groupName} className="inventory-group">
                       <h3 className="inventory-group-title">{groupName}</h3>
-                      {items.map((item, index) => (
-                        <div
-                          key={item.id}
-                          className="clue-card"
-                          draggable="true"
-                          onDragStart={(e) => handleDragStart(e, item)}
-                          onClick={() => setSelectedClue(item)}
-                        >
-                          {item.title}
-                        </div>
-                      ))}
+                      {items.map((item, index) => {
+                        // 判定线索状态
+                        const normalizedId = normalizeClueId(item.id);
+                        
+                        // 是否是真相1的相关线索
+                        const isRelatedToT1 = Object.values(truthClueMap).some(config => 
+                          config.truth1.includes(normalizedId)
+                        );
+                        
+                        // 是否在已完成的真相1中
+                        const isInCompletedT1 = truth1CompletedNames.some(name => 
+                          truthClueMap[name]?.truth1.includes(normalizedId)
+                        );
+                        
+                        // 是否在已完成的真相2中
+                        const isInCompletedT2 = truth2CompletedNames.some(name => 
+                          truthClueMap[name]?.truth2.includes(normalizedId)
+                        );
+
+                        let cardClass = "clue-card";
+                        let showT1Label = false;
+
+                        if (!hasTriggeredTruthAll) {
+                           // 死神对话2之前：成功合成真相1的变灰
+                           if (isInCompletedT1) cardClass += " success-gray";
+                         } else {
+                           // 死神对话2之后：所有恢复红色（默认），t1相关打上标签，成功合成真相2的变灰
+                           if (isRelatedToT1) showT1Label = true;
+                           if (isInCompletedT2) cardClass += " success-gray";
+                         }
+
+                        return (
+                          <div
+                            key={item.id}
+                            className={cardClass}
+                            draggable="true"
+                            onDragStart={(e) => handleDragStart(e, item)}
+                            onClick={() => setSelectedClue(item)}
+                          >
+                            <div className="clue-title-row">
+                              <span className="clue-main-title">{item.title}</span>
+                              {showT1Label && <span className="t1-tag">t1</span>}
+                              {item.customLabel && (
+                                <span className="custom-clue-label" title={item.customLabel}>
+                                  {item.customLabel}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   ))
                 )}
@@ -1048,8 +1162,24 @@ function App() {
               </div>
 
               {/* 对话触发选项 */}
-              {(canTriggerDialogue1_5 || canTriggerDialogue3 || (hasTriggeredTruth2All && !finalChoice && !showFinalChoiceModal)) && (displayedMessages.length >= chatHistory.length) && (
+              {(canTriggerDialogue1_5 || canTriggerDialogue3 || showHiddenOptions || (hasTriggeredTruth2All && !finalChoice && !showFinalChoiceModal)) && (displayedMessages.length >= chatHistory.length) && (
                 <div className="dialog-options">
+                  {showHiddenOptions && (
+                    <>
+                      <button 
+                        className="dialog-option-btn" 
+                        onClick={() => handleHiddenChoice('identity')}
+                      >
+                        关于死神这一身份
+                      </button>
+                      <button 
+                        className="dialog-option-btn" 
+                        onClick={() => handleHiddenChoice('commission')}
+                      >
+                        关于这次委托
+                      </button>
+                    </>
+                  )}
                   {canTriggerDialogue1_5 && (
                     <button 
                       className="dialog-option-btn" 
@@ -1118,15 +1248,71 @@ function App() {
           
           {/* Clue Detail Modal */}
           {selectedClue && (
-            <div className="modal-overlay" onClick={() => setSelectedClue(null)}>
+            <div className="modal-overlay" onClick={() => {
+              setSelectedClue(null);
+              setIsEditingTag(false);
+            }}>
               <div className="modal-content clue-detail-modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                   <h3 className="modal-title">线索详情</h3>
-                  <span className="close-btn" onClick={() => setSelectedClue(null)}>×</span>
+                  <span className="close-btn" onClick={() => {
+                    setSelectedClue(null);
+                    setIsEditingTag(false);
+                  }}>×</span>
                 </div>
                 <div className="modal-body">
                   <p className="detail-item">线索 ID：{selectedClue.id}</p>
                   <p className="detail-item">线索内容：{selectedClue.content}</p>
+                  <div className="detail-actions" style={{ marginTop: '1.5rem', borderTop: '1px solid #333', paddingTop: '1rem' }}>
+                    {!isEditingTag ? (
+                      <button 
+                        className="modal-btn confirm" 
+                        onClick={() => {
+                          const currentLabel = inventory.find(item => item.id === selectedClue.id)?.customLabel || '';
+                          setTempTagValue(currentLabel);
+                          setIsEditingTag(true);
+                        }}
+                      >
+                        标记线索
+                      </button>
+                    ) : (
+                      <div className="inline-edit-tag">
+                        <input 
+                          type="text"
+                          className="inline-tag-input"
+                          autoFocus
+                          value={tempTagValue}
+                          onChange={(e) => setTempTagValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              handleUpdateCustomLabel(selectedClue.id, tempTagValue.trim());
+                              setIsEditingTag(false);
+                            } else if (e.key === 'Escape') {
+                              setIsEditingTag(false);
+                            }
+                          }}
+                          placeholder="标记文字..."
+                        />
+                        <div className="inline-edit-buttons">
+                          <button 
+                            className="inline-btn confirm"
+                            onClick={() => {
+                              handleUpdateCustomLabel(selectedClue.id, tempTagValue.trim());
+                              setIsEditingTag(false);
+                            }}
+                          >
+                            确认
+                          </button>
+                          <button 
+                            className="inline-btn cancel"
+                            onClick={() => setIsEditingTag(false)}
+                          >
+                            取消
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
