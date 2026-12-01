@@ -1,0 +1,17 @@
+/* Visual direction and component styles supplied by Gemini, 94127854. */
+img.room101-monitor-image { width:100%; height:100%; object-fit:cover; padding:0; }
+.evidence-document { background: #ede3ce radial-gradient(circle at center,#f5ebd6 60%,#d8caa7 100%); color:#2b231d; padding:24px; border-radius:2px; box-shadow:0 4px 16px #000b,inset 0 0 40px #78502840; font-family:"Noto Serif SC","Songti SC",serif; border:1px solid #c2b18d; line-height:1.7; margin-bottom:24px; }
+.evidence-document h3 { font-size:1.25rem; font-weight:700; color:#1a1410; margin:0 0 14px; padding-bottom:6px; border-bottom:1px solid #5032144d; letter-spacing:1px; }
+.evidence-document p, .room203-evidence .evidence-document p { color:#2b231d; font-size:.95rem; margin:0 0 10px; white-space:pre-wrap; }
+.evidence-photo { display:block; margin:0 0 20px; background:#fdfdfd; padding:8px 8px 14px; box-shadow:0 6px 18px #000a; border-radius:1px; border:1px solid #ddd; }
+.evidence-photo img { display:block; width:100%; max-height:440px; object-fit:contain; filter:contrast(1.05) saturate(.9); }
+.evidence-id { display:grid; grid-template-columns:110px 1fr; gap:16px; background:#1a1616; border:1px solid #4a2222; padding:16px; border-radius:4px; color:#d1c7c7; margin-bottom:24px; }
+.evidence-gallery-flip-btn { background:#1c0a0a; color:#e0d0d0; border:1px solid #7a1d1d; padding:6px 14px; font-size:.85rem; cursor:pointer; transition:background .2s ease; border-radius:2px; margin:0 8px 12px 0; }
+.evidence-gallery-flip-btn:hover,.evidence-gallery-flip-btn[aria-pressed=true] { background:#8b1818; color:#fff; box-shadow:0 0 8px #b4141480; }
+.evidence-room-crops > div { height:310px; background-size:210% auto; background-position:8% 42%; margin-bottom:24px; }
+/* Blood is present beneath the dust from the first stroke. Completion only enables filing. */
+.mirror-surface .mirror-writing { opacity:.95; width:68%; top:36%; transition:none; }
+.mirror-writing img { display:block; width:100%; pointer-events:none; }
+.mirror-surface .mirror-writing::after { animation:bloodTracesDrip 3.5s ease-out forwards; }
+.mirror-surface.can-file canvas { opacity:1; pointer-events:auto; }
+@media(prefers-reduced-motion:reduce) { .mirror-surface .mirror-writing::after { animation:none!important; height:44px; opacity:.75; } }

@@ -1,16 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { gameStorage as localStorage } from '../../gameStorage'
+import { useState } from 'react'
+import Mirror from './Mirror'
 import cluesData from '../../assets/clues.json'
+import RoomHotspot, { CollectAction } from './RoomHotspot'
 import Phone from '../Phone/Phone'
-import './Room201.css'
 
-const Room201 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
+const Room201 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const [activeClueId, setActiveClueId] = useState(null)
   const [isPhoneOpen, setIsPhoneOpen] = useState(false)
-  const [wipedPercent, setWipedPercent] = useState(() => {
-    return localStorage.getItem('room201MirrorWiped') === 'true' ? 100 : 0
-  })
-  const mirrorCanvasRef = useRef(null)
-  const isWiping = useRef(false)
+  const [mirrorRevealed, setMirrorRevealed] = useState(() =>
+    localStorage.getItem('room201MirrorWiped') === 'true' || inventory.some(item => item.id === '20101'))
 
   const room201Clues = cluesData.room201.collectable
   const uncollectableClues = cluesData.room201.uncollectable
@@ -20,64 +19,6 @@ const Room201 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
 
   // 获取线索对象
   const getClue = (id) => room201Clues.find(c => c.clueId === id) || uncollectableClues.find(c => c.clueId === id)
-
-  // 初始化镜子
-  useEffect(() => {
-    const canvas = mirrorCanvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    
-    // 如果初始状态已擦拭（从存档加载），则直接清空画布
-    if (wipedPercent >= 100) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      return
-    }
-
-    // 填充灰色灰尘
-    ctx.fillStyle = '#444'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    
-    // 添加灰尘纹理
-    for (let i = 0; i < 500; i++) {
-      ctx.fillStyle = `rgba(100, 100, 100, ${Math.random() * 0.3})`
-      ctx.beginPath()
-      ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 2, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []) // 仅在挂载时初始化一次，防止擦拭过程中被重绘重置
-
-  // 镜子擦拭逻辑
-  const startWiping = () => { isWiping.current = true }
-  const stopWiping = () => { isWiping.current = false }
-  
-  const handleMirrorWipe = (e) => {
-    if (!isWiping.current) return
-    const canvas = mirrorCanvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    const rect = canvas.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-
-    ctx.globalCompositeOperation = 'destination-out'
-    ctx.beginPath()
-    // 增加画笔大小从 20 到 35，并增加模糊边缘效果
-    ctx.filter = 'blur(5px)'
-    ctx.arc(x, y, 35, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.filter = 'none'
-
-    if (wipedPercent < 100) {
-      setWipedPercent(prev => Math.min(prev + 1, 100))
-    }
-  }
-
-  useEffect(() => {
-    if (wipedPercent >= 60) {
-      localStorage.setItem('room201MirrorWiped', 'true')
-    }
-  }, [wipedPercent])
 
   // 线索点击逻辑
   const handleClueClick = (e, clueId, isCollectable = true) => {
@@ -100,7 +41,7 @@ const Room201 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     e.stopPropagation()
     if (!clue) return
     onCollect(clue)
-    setActiveClueId(null)
+
   }
 
   const handleBgClick = () => {
@@ -155,102 +96,41 @@ const Room201 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
   const canCollect20106 = isHiddenUnlocked('20106') && isCollected('20105') && !isCollected('20106')
 
   return (
-    <div className="room201-container" onClick={handleBgClick}>
-      <button className="return-btn" onClick={onReturn}>
-        ← 返回旅馆
-      </button>
-
-      <div className="room201-content">
-        {/* 左侧：浴室区域 */}
-        <div className="room201-zone room201-bathroom">
-          <div className="room201-mirror-frame">
-            <div className="room201-mirror-surface">
-              <div className={`room201-blood-text ${wipedPercent > 20 ? 'visible' : ''}`} style={{ opacity: Math.min(1, (wipedPercent - 20) / 40) }}>
-                对不起
-              </div>
-              <canvas
-                ref={mirrorCanvasRef}
-                className="room201-mirror-canvas"
-                width={180}
-                height={220}
-                onMouseDown={startWiping}
-                onMouseMove={handleMirrorWipe}
-                onMouseUp={stopWiping}
-                onMouseLeave={stopWiping}
-              />
-            </div>
-            {wipedPercent > 50 && !isCollected('20101') && (
-              <div 
-                className="room201-collect-tag mirror-label" 
-                onClick={(e) => handleLabelClick(e, getClue('20101'))}
-              >
-                【可收集】
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 中间：书桌区域 */}
-        <div className="room201-zone room201-desk-area">
-          <div className="room201-desk">
-            {/* 手机 */}
-            <div className="room201-item room201-phone-item" onClick={(e) => { e.stopPropagation(); setIsPhoneOpen(true); }}>
-              <div className="room201-phone-screen-glow"></div>
-            </div>
-
-            {/* 身份证 */}
-            <div 
-              className="room201-item room201-idcard-item"
-              onClick={(e) => handleClueClick(e, '20108', false)}
-              title="许鹤的身份证"
-            />
-
-            {/* 晋升申请表 */}
-            <div 
-              className="room201-item room201-form-item"
-              onClick={(e) => handleClueClick(e, '20109', false)}
-              title="晋升申请表"
-            />
-          </div>
-        </div>
-
-        {/* 右侧：床与地铺区域 */}
-        <div className="room201-zone room201-bed-area">
-          <div className="room201-bed">
-            <div className="room201-pillow"></div>
-          </div>
-          
-          {/* 安眠药 - 散落在床边地上 */}
-          <div 
-            className={`room201-item room201-pills-item ${isCollected('20102') ? 'collected' : ''}`}
-            onClick={(e) => handleClueClick(e, '20102', true)}
-          >
-            {activeClueId === '20102' && !isCollected('20102') && (
-              <div className="room201-collect-tag" onClick={(e) => handleLabelClick(e, getClue('20102'))}>
-                【可收集】
-              </div>
-            )}
-          </div>
-
-          {/* 背包 - 含有隐藏合照 */}
-          <div 
-            className={`room201-item room201-backpack-item ${isHiddenUnlocked('20104') ? 'unlocked' : ''}`}
-            onClick={(e) => isHiddenUnlocked('20104') && handleClueClick(e, '20104', true)}
-          >
-            {isHiddenUnlocked('20104') && !isCollected('20104') && activeClueId === '20104' && (
-              <div className="room201-collect-tag" onClick={(e) => handleLabelClick(e, getClue('20104'))}>
-                【可收集】
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 装饰性细节：填满画面 */}
-      <div className="room201-decorations">
-        <div className="room201-debris paper"></div>
-        <div className="room201-debris stain"></div>
-      </div>
+    <div className="hotel-room-interactions" onClick={handleBgClick}>
+      <Mirror
+        revealed={mirrorRevealed}
+        collected={isCollected('20101')}
+        onReveal={() => {
+          setMirrorRevealed(true)
+          localStorage.setItem('room201MirrorWiped', 'true')
+        }}
+        onCollect={event => handleLabelClick(event, getClue('20101'))}
+      />
+      <RoomHotspot at={[40.5, 50.8, 5.3, 5.2]} label="手机" onClick={(e) => { e.stopPropagation(); setIsPhoneOpen(true); }} />
+      <RoomHotspot at={[46, 50.7, 5, 4.7]} label="身份证" onClick={(e) => handleClueClick(e, '20108', false)} />
+      <RoomHotspot at={[53.8, 50.2, 9.6, 6.2]} label="晋升申请表" onClick={(e) => handleClueClick(e, '20109', false)} />
+      <RoomHotspot
+        at={[86.1, 90.1, 5.1, 7.4]}
+        label="药瓶"
+        collected={isCollected('20102')}
+        onClick={(e) => handleClueClick(e, '20102', true)}
+      >
+        {activeClueId === '20102' && (
+          <CollectAction onClose={() => setActiveClueId(null)} clue={getClue('20102')} onClick={(e) => handleLabelClick(e, getClue('20102'))} />
+        )}
+      </RoomHotspot>
+      {isHiddenUnlocked('20104') && (
+        <RoomHotspot
+          at={[68.4, 66.5, 11.1, 20]}
+          label="背包"
+          collected={isCollected('20104')}
+          onClick={(e) => handleClueClick(e, '20104', true)}
+        >
+          {activeClueId === '20104' && (
+            <CollectAction onClose={() => setActiveClueId(null)} clue={getClue('20104')} onClick={(e) => handleLabelClick(e, getClue('20104'))} />
+          )}
+        </RoomHotspot>
+      )}
 
       <Phone
         isOpen={isPhoneOpen}
@@ -273,4 +153,3 @@ const Room201 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
 }
 
 export default Room201
-

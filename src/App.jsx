@@ -1,9 +1,18 @@
+import { gameStorage as localStorage } from './gameStorage'
 import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import RoomManager from './components/rooms/RoomManager'
+import { SceneInspection } from './components/rooms/RoomHotspot'
+import EvidenceVisual from './components/rooms/EvidenceVisual'
 import cluesData from './assets/clues.json'
 import truthStories from './assets/truthStories.json'
 import TruthFlashback from './components/TruthFlashback'
+import './HotelTheme.css'
+import './GeminiInteraction.css'
+import './EvidenceVisual.css'
+import './FirstBatchGemini.css'
+import './EvidencePaper.css'
+import hotelArt from './assets/hotel-two-floors-black-red-v2.png'
 
 // Typewriter Component moved outside to prevent unmounting/remounting on every App render
 const TypewriterText = ({ text, delay = 50, startDelay = 0, onComplete, forceComplete = false }) => {
@@ -52,13 +61,17 @@ const TypewriterText = ({ text, delay = 50, startDelay = 0, onComplete, forceCom
 }
 
 function App() {
-  const [gameStatus, setGameStatus] = useState(() => localStorage.getItem('gameStatus') || 'start')
+  const [gameStatus, setGameStatus] = useState(() => {
+    const savedStatus = localStorage.getItem('gameStatus')
+    // Legacy saves have no room ID, so resume from the hotel after a reload.
+    return savedStatus === 'room' ? 'hotel' : savedStatus || 'start'
+  })
   const [isStarting, setIsStarting] = useState(false)
   const [showStartBtn, setShowStartBtn] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [currentRoomId, setCurrentRoomId] = useState(null)
-  const [isLeftOpen, setIsLeftOpen] = useState(true)
-  const [isRightOpen, setIsRightOpen] = useState(true)
+  const [isLeftOpen, setIsLeftOpen] = useState(false)
+  const [isRightOpen, setIsRightOpen] = useState(false)
   const [isDeathDialogOpen, setIsDeathDialogOpen] = useState(false)
   
   // State for Clue Collection
@@ -88,6 +101,8 @@ function App() {
   // Synthesis State
   const [synthesisSlots, setSynthesisSlots] = useState([null, null, null])
   const [synthesisName, setSynthesisName] = useState('')
+  const [draggedClueId, setDraggedClueId] = useState(null)
+  const [dropIndex, setDropIndex] = useState(null)
   const [truthFlashbackData, setTruthFlashbackData] = useState(null)
   const [truth1CompletedNames, setTruth1CompletedNames] = useState(() => JSON.parse(localStorage.getItem('truth1CompletedNames')) || [])
   const [truth2CompletedNames, setTruth2CompletedNames] = useState(() => JSON.parse(localStorage.getItem('truth2CompletedNames')) || [])
@@ -99,6 +114,26 @@ function App() {
   const [triggeredHiddenChoices, setTriggeredHiddenChoices] = useState(() => JSON.parse(localStorage.getItem('triggeredHiddenChoices')) || [])
 
   const roomCorpseMap = { '101': 0, '102': 1, '103': 2, '201': 1, '202': 1, '203': 2 }
+  const roomStatus = ['此房间无尸体', '此房间有一具男性尸体', '此房间有一具女性尸体'][roomCorpseMap[currentRoomId]]
+  const inRoom = gameStatus === 'room'
+
+  const returnToHotel = () => {
+    setGameStatus('hotel')
+    setCurrentRoomId(null)
+  }
+
+  useEffect(() => {
+    const closeOverlay = event => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+      setSelectedClue(null)
+      setIsEditingTag(false)
+      setSelectedRoom(null)
+      setIsDeathDialogOpen(false)
+      setShowGameTips(false)
+    }
+    window.addEventListener('keydown', closeOverlay)
+    return () => window.removeEventListener('keydown', closeOverlay)
+  }, [])
 
   // State for Death Dialog Chat
   const [chatHistory, setChatHistory] = useState(() => JSON.parse(localStorage.getItem('chatHistory')) || [
@@ -121,6 +156,10 @@ function App() {
   const [hasUnread, setHasUnread] = useState(true)
   const [inputValue, setInputValue] = useState('')
   const messagesEndRef = useRef(null)
+  const deathScroll = useRef(0)
+  const deathViewport = useRef(null)
+  const [readingDeathHistory, setReadingDeathHistory] = useState(false)
+  const [seenDeathMessages, setSeenDeathMessages] = useState(0)
 
   // Auto-save useEffect
   useEffect(() => {
@@ -153,15 +192,22 @@ function App() {
   // Drag and Drop Handlers
   const handleDragStart = (e, item) => {
     e.dataTransfer.setData('clue', JSON.stringify(item))
+    e.dataTransfer.effectAllowed = 'copy'
+    setDraggedClueId(item.id)
   }
   
   const handleDragOver = (e) => {
+    if (!e.dataTransfer.types.includes('clue')) return
     e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
   }
   
   const handleDrop = (e, index) => {
+    const clue = e.dataTransfer.getData('clue')
+    if (!clue) return
     e.preventDefault()
-    const item = JSON.parse(e.dataTransfer.getData('clue'))
+    setDropIndex(null)
+    const item = JSON.parse(clue)
     
     // Check if clue is already in slots
     if (synthesisSlots.some(slot => slot && slot.id === item.id)) {
@@ -265,8 +311,13 @@ function App() {
   
   // Auto-scroll to bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [displayedMessages])
+    if (!readingDeathHistory && deathViewport.current) deathViewport.current.scrollTo({ top: deathViewport.current.scrollHeight, behavior: 'instant' })
+  }, [displayedMessages, readingDeathHistory])
+
+  useEffect(() => {
+    const viewport = deathViewport.current
+    if (viewport && isDeathDialogOpen) viewport.scrollTo({ top: readingDeathHistory ? deathScroll.current : viewport.scrollHeight, behavior: 'instant' })
+  }, [isDeathDialogOpen, readingDeathHistory])
   
   const handleStartGame = () => {
     setIsStarting(true)
@@ -821,7 +872,7 @@ function App() {
               <p>1.主要玩法是收集线索合成真相，每个真相需要 3 个线索碎片；</p>
               <p>2.一般情况下，1 个线索碎片仅对应 1 个人；</p>
               <p>3.旅馆房间需要输入对应住户名称解锁，203 未上锁；</p>
-              <p>4.房间内可交互物品点击会有提示，收集的线索会在右侧线索栏展示。</p>
+              <p>4.点击房间里的物件进行查验。收集过的线索可以在「线索」栏回看。</p>
               <p>5.支持线索的文字标记，在线索详情处，推荐标记住户姓名。</p>
               {hasTriggeredTruthAll && (
                 <div style={{ color: '#ff8a80', fontWeight: 'bold', borderTop: '1px dashed rgba(255, 138, 128, 0.3)', marginTop: '10px', paddingTop: '10px' }}>
@@ -841,16 +892,55 @@ function App() {
       
           {/* Hotel Main Screen */}
       {(gameStatus === 'hotel' || gameStatus === 'room') && (
-        <div className="hotel-screen">
+        <div className="hotel-screen hotel-themed">
+          <header className="hotel-header">
+            {inRoom ? (
+              <button type="button" className="hotel-control hotel-back" onClick={returnToHotel}>← 返回旅馆</button>
+            ) : (
+              <button type="button" className="hotel-control hotel-back" onClick={handleShowTips}>游玩提示</button>
+            )}
+            <div className="hotel-heading">
+              {inRoom ? (
+                <>
+                  <span className="hotel-number">{currentRoomId}</span>
+                  <div>
+                    <h1>{currentRoomId === '203' ? '杂物间' : '客房'}</h1>
+                    <p>{roomStatus}</p>
+                  </div>
+                </>
+              ) : <h1>归宁旅馆</h1>}
+            </div>
+            <div className="hotel-header-controls">
+              <a className="hotel-version-link" href={window.location.pathname}>版本选择</a>
+              <button
+                type="button"
+                className="hotel-control"
+                aria-controls="hotel-inventory"
+                aria-expanded={isLeftOpen}
+                onClick={() => setIsLeftOpen(open => !open)}
+              >线索</button>
+              <button
+                type="button"
+                className="hotel-control"
+                aria-controls="hotel-synthesis"
+                aria-expanded={isRightOpen}
+                onClick={() => setIsRightOpen(open => !open)}
+              >合成真相</button>
+            </div>
+          </header>
           {/* Notification Toast */}
           {notification && (
-            <div className="notification-toast">
+            <div className="notification-toast" role="status">
               {notification}
             </div>
           )}
           
           {/* Left Sidebar: Inventory */}
-          <div className={`sidebar left-sidebar ${isLeftOpen ? 'open' : 'closed'}`}>
+          <div
+            id="hotel-inventory"
+            className={`sidebar left-sidebar ${isLeftOpen ? 'open' : 'closed'}`}
+            inert={!isLeftOpen}
+          >
             <div className="sidebar-content">
               <h2 className="sidebar-title">物品栏</h2>
               <div className="inventory-list">
@@ -895,8 +985,21 @@ function App() {
                           <div
                             key={item.id}
                             className={cardClass}
+                            data-dragging={draggedClueId === item.id}
                             draggable="true"
                             onDragStart={(e) => handleDragStart(e, item)}
+                            onDragEnd={() => {
+                              setDraggedClueId(null)
+                              setDropIndex(null)
+                            }}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={event => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault()
+                                setSelectedClue(item)
+                              }
+                            }}
                             onClick={() => setSelectedClue(item)}
                           >
                             <div className="clue-title-row">
@@ -916,17 +1019,11 @@ function App() {
                 )}
               </div>
             </div>
-            <button
-              className="sidebar-toggle left-toggle"
-              onClick={() => setIsLeftOpen(!isLeftOpen)}
-            >
-              {isLeftOpen ? '◀' : '▶'}
-            </button>
           </div>
           
           {/* Center Content: Switch between Hotel Doors and Room */}
           {gameStatus === 'hotel' ? (
-            <div className="main-content">
+            <main className="hotel-hall">
               {/* Final Choice Prompt (Triggered by user click in death dialog) */}
               {showFinalChoiceModal && !finalChoice && (
                 <div className="final-choice-overlay">
@@ -946,56 +1043,44 @@ function App() {
                     </div>
                 </div>
               )}
-              <h1 className="hotel-title">归宁旅馆</h1>
-              <div className="room-grid">
-                {rooms.map((room) => (
-                  <div
-                    key={room}
-                    className={`door ${!unlockedRooms.includes(room) ? 'locked' : ''}`}
-                    onClick={() => handleRoomClick(room)}
-                  >
-                    <div className="room-number">{room}</div>
-                    <div className="door-knob"></div>
-                  </div>
-                ))}
+              <div className="hotel-building-viewport">
+                <nav className="hotel-building" aria-label="旅馆两层客房">
+                  <img src={hotelArt} alt="" draggable="false" />
+                  {rooms.map((room, index) => {
+                    const unlocked = unlockedRooms.includes(room)
+                    return (
+                      <button
+                        type="button"
+                        key={room}
+                        className="hotel-room-door"
+                        style={{ left: `${[23.3, 50.3, 77.3][index % 3]}%`, top: room.startsWith('2') ? '31%' : '66%' }}
+                        aria-label={`${room} ${unlocked ? '可进入' : '已上锁'}`}
+                        data-unlocked={unlocked}
+                        onClick={() => handleRoomClick(room)}
+                      />
+                    )
+                  })}
+                </nav>
               </div>
-              <div className="hotel-controls">
-                <button className="clear-save-btn" onClick={clearSave}>清除所有存档</button>
-                <button className="clear-save-btn" onClick={handleShowTips} style={{ marginLeft: '1rem' }}>
-                  游玩提示
-                </button>
-              </div>
-            </div>
+              <button type="button" className="hotel-control hotel-reset" onClick={clearSave}>清除所有存档</button>
+            </main>
           ) : (
-            <>
-              <div className="room-corpse-status">
-                {roomCorpseMap[currentRoomId] === 0 && <span>此房间无尸体</span>}
-                {roomCorpseMap[currentRoomId] === 1 && <span>此房间有一具男性尸体</span>}
-                {roomCorpseMap[currentRoomId] === 2 && <span>此房间有一具女性尸体</span>}
-              </div>
-              <RoomManager
-                roomId={currentRoomId}
-                onReturn={() => {
-                  setGameStatus('hotel')
-                  setCurrentRoomId(null)
-                }}
-                onCollect={handleGenericCollectClue}
-                onShowDetail={(clue) => setSelectedClue(clue)}
-                inventory={inventory}
-                isTruth1Unlocked={isJiangXiaoliTruth1Unlocked}
-                unlockedHiddenIds={unlockedHiddenIds}
-              />
-            </>
+            <RoomManager
+              roomId={currentRoomId}
+              onCollect={handleGenericCollectClue}
+              onShowDetail={setSelectedClue}
+              inventory={inventory}
+              isTruth1Unlocked={isJiangXiaoliTruth1Unlocked}
+              unlockedHiddenIds={unlockedHiddenIds}
+            />
           )}
           
           {/* Right Sidebar: Truth Synthesis */}
-          <div className={`sidebar right-sidebar ${isRightOpen ? 'open' : 'closed'}`}>
-            <button
-              className="sidebar-toggle right-toggle"
-              onClick={() => setIsRightOpen(!isRightOpen)}
-            >
-              {isRightOpen ? '▶' : '◀'}
-            </button>
+          <div
+            id="hotel-synthesis"
+            className={`sidebar right-sidebar ${isRightOpen ? 'open' : 'closed'}`}
+            inert={!isRightOpen}
+          >
             <div className="sidebar-content">
               <h2 className="sidebar-title">合成真相</h2>
               
@@ -1029,8 +1114,15 @@ function App() {
                     {synthesisSlots.map((slot, index) => (
                       <div
                         key={index}
-                        className={`clue-drop-box ${slot ? 'filled' : ''}`}
+                        className={`clue-drop-box ${slot ? 'filled' : ''}${dropIndex === index ? ' drop-ready' : ''}`}
                         onDragOver={handleDragOver}
+                        onDragEnter={event => {
+                          handleDragOver(event)
+                          if (event.dataTransfer.types.includes('clue')) setDropIndex(index)
+                        }}
+                        onDragLeave={event => {
+                          if (!event.currentTarget.contains(event.relatedTarget)) setDropIndex(null)
+                        }}
                         onDrop={(e) => handleDrop(e, index)}
                         onClick={() => slot && handleRemoveFromSlot(index)}
                         title={slot ? '点击移除' : ''}
@@ -1113,12 +1205,16 @@ function App() {
             <div 
               className="death-dialog"
               style={{
-                left: `${iconPos.x}px`,
-                top: `${iconPos.y - 460}px`, // Fixed offset above the icon
+                left: `${Math.max(12, Math.min(iconPos.x, window.innerWidth - 452))}px`,
+                top: `${Math.max(12, Math.min(iconPos.y - 590, window.innerHeight - 592))}px`,
                 position: 'fixed'
               }}
             >
-              <div className="dialog-header">
+              <div className="dialog-header" onMouseDown={event => {
+                if (event.target.closest('button,.close-btn')) return
+                dragOffset.current = { x: event.clientX - iconPos.x, y: event.clientY - iconPos.y }
+                setIsDragging(true)
+              }}>
                 <span className="dialog-title">与死神的对话</span>
                 <span
                   className="close-btn"
@@ -1128,7 +1224,13 @@ function App() {
                   }}
                 >×</span>
               </div>
-              <div className="dialog-content chat-content">
+              <div className="dialog-content chat-content" ref={deathViewport} onScroll={event => {
+                const node = event.currentTarget
+                deathScroll.current = node.scrollTop
+                const reading = node.scrollHeight - node.scrollTop - node.clientHeight > 48
+                setReadingDeathHistory(reading)
+                if (!reading) setSeenDeathMessages(displayedMessages.length)
+              }}>
                 {displayedMessages.map((msg) => (
                   <div key={msg.id} className={`chat-message ${msg.sender}`}>
                     <div className="message-sender">{msg.sender === 'death' ? '死神' : '你'}</div>
@@ -1160,6 +1262,7 @@ function App() {
                 )}
                 <div ref={messagesEndRef} />
               </div>
+              {readingDeathHistory && seenDeathMessages < displayedMessages.length && <button className="dialog-option-btn death-new-messages" onClick={() => setReadingDeathHistory(false)}>新消息 ↓</button>}
 
               {/* 对话触发选项 */}
               {(canTriggerDialogue1_5 || canTriggerDialogue3 || showHiddenOptions || (hasTriggeredTruth2All && !finalChoice && !showFinalChoiceModal)) && (displayedMessages.length >= chatHistory.length) && (
@@ -1248,21 +1351,14 @@ function App() {
           
           {/* Clue Detail Modal */}
           {selectedClue && (
-            <div className="modal-overlay" onClick={() => {
+            <SceneInspection title={selectedClue.title || '线索详情'} onClose={() => {
               setSelectedClue(null);
               setIsEditingTag(false);
             }}>
-              <div className="modal-content clue-detail-modal" onClick={e => e.stopPropagation()}>
-                <div className="modal-header">
-                  <h3 className="modal-title">线索详情</h3>
-                  <span className="close-btn" onClick={() => {
-                    setSelectedClue(null);
-                    setIsEditingTag(false);
-                  }}>×</span>
-                </div>
+              <div className="clue-detail-modal">
                 <div className="modal-body">
-                  <p className="detail-item">线索 ID：{selectedClue.id}</p>
-                  <p className="detail-item">线索内容：{selectedClue.content}</p>
+                  <EvidenceVisual key={selectedClue.id} id={selectedClue.id} />
+                  <p>{selectedClue.content}</p>
                   <div className="detail-actions" style={{ marginTop: '1.5rem', borderTop: '1px solid #333', paddingTop: '1rem' }}>
                     {!isEditingTag ? (
                       <button 
@@ -1315,7 +1411,7 @@ function App() {
                   </div>
                 </div>
               </div>
-            </div>
+            </SceneInspection>
           )}
           
           {/* Truth Flashback Overlay */}

@@ -1,0 +1,659 @@
+.app-container {
+  --hotel-ink: #eee9e9;
+  --hotel-muted: #b8adaf;
+  --hotel-line: #57272e;
+  --hotel-paper: #cf4d5d;
+  --hotel-shadow: #0d0a0c;
+  --hotel-panel: #171114;
+  --hotel-display: "Songti SC", "SimSun", serif;
+  color: var(--hotel-ink);
+}
+
+.hotel-screen.hotel-themed {
+  display: grid;
+  grid-template: 76px minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  background: var(--hotel-shadow);
+}
+
+.hotel-header {
+  grid-area: 1 / 1 / 2 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 22px;
+  padding: 0 36px;
+  border-bottom: 1px solid #402027;
+  background: #130d10;
+}
+
+.hotel-back {
+  justify-self: start;
+}
+
+.hotel-heading,
+.hotel-header-controls {
+  display: flex;
+  align-items: center;
+}
+
+.hotel-heading {
+  gap: 14px;
+}
+
+.hotel-heading h1 {
+  margin: 0;
+  font: 700 25px/1.15 var(--hotel-display);
+  letter-spacing: 0.12em;
+}
+
+.hotel-heading p {
+  margin: 6px 0 0;
+  color: var(--hotel-muted);
+  font-size: 12px;
+}
+
+.hotel-number {
+  padding: 6px 11px;
+  border: 1px solid #862b3a;
+  border-radius: 3px;
+  color: #f0b5bd;
+  background: #2d1219;
+  font: 700 22px/1 Georgia, serif;
+  letter-spacing: 0.1em;
+}
+
+.hotel-header-controls {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hotel-themed button:focus-visible {
+  outline: 2px solid #ee7486;
+  outline-offset: 3px;
+}
+
+.hotel-control {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--hotel-line);
+  border-radius: 4px;
+  color: var(--hotel-muted);
+  background: var(--hotel-panel);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hotel-control:hover,
+.hotel-control[aria-expanded="true"] {
+  border-color: #c13d51;
+  color: var(--hotel-ink);
+  background: #36131d;
+}
+
+.hotel-hall,
+.hotel-room-view {
+  grid-area: 2 / 2;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hotel-hall {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 16px 24px 50px;
+  background: #0d090c;
+}
+.hotel-building-viewport {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.hotel-building {
+  position: relative;
+  width: min(100%, 150cqh, 1536px);
+  aspect-ratio: 3 / 2;
+}
+.hotel-building > img { display: block; width: 100%; height: 100%; border-radius: 5px; }
+.hotel-room-door {
+  position: absolute;
+  transform: translate(-50%, -17%);
+  width: 8.5%;
+  height: 22%;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #f8e4e8;
+  cursor: pointer;
+}
+.hotel-themed .hotel-room-door:focus-visible { outline: none; }
+.hotel-room-door:focus-visible::after { content: ''; position: absolute; bottom: 0; left: 35%; width: 30%; height: 2px; background: #e8bbc4; }
+
+.hotel-reset {
+  position: absolute;
+  bottom: 18px;
+  right: 24px;
+  min-height: 32px;
+  background: #1a0d12e8;
+}
+
+.hotel-room-view {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 47px;
+  background: radial-gradient(ellipse at 50% 35%, #241019, var(--hotel-shadow) 78%);
+}
+
+.hotel-scene-viewport {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin: 16px clamp(13px, 2.8vw, 36px) 0;
+}
+
+.hotel-scene {
+  position: relative;
+  width: min(100%, 150cqh, 1536px);
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  background: #1b1015 center / 100% 100%;
+  box-shadow: 0 0 0 1px #54202a, 0 24px 64px #090704b3;
+}
+
+.hotel-scene[data-room="101"] { background-image: url("./assets/room101.webp"); }
+.hotel-scene[data-room="102"] { background-image: url("./assets/room102.webp"); }
+.hotel-scene[data-room="103"] { background-image: url("./assets/room103.webp"); }
+.hotel-scene[data-room="201"] { background-image: url("./assets/room201.webp"); }
+.hotel-scene[data-room="202"] { background-image: url("./assets/room202.webp"); }
+
+.hotel-room-interactions {
+  position: absolute;
+  inset: 0;
+}
+
+.hotel-scene-hint {
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--hotel-muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.hotel-hotspot {
+  position: absolute;
+  min-width: 20px;
+  min-height: 19px;
+  transform: translate(-50%, -50%);
+}
+
+.hotel-hotspot:hover,
+.hotel-hotspot:focus-within {
+  z-index: 2;
+}
+
+.hotel-hotspot:has(.hotel-hit-actions) {
+  z-index: 3;
+}
+
+.hotel-hit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hotel-scene-hint span { width: 5px; height: 5px; transform: rotate(45deg); border: 1px solid #ec9ca8; background: #b72942; }
+
+.hotel-hit-label,
+.hotel-hit-actions {
+  position: absolute;
+  top: calc(50% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.hotel-hotspot[data-align="start"] .hotel-hit-actions {
+  left: 0;
+  transform: none;
+}
+
+.hotel-hotspot[data-align="end"] .hotel-hit-actions {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.hotel-hit-label,
+.room201-scene-wipe-hint {
+  padding: 5px 9px;
+  border: 1px solid #64505b;
+  border-radius: 4px;
+  background: #1b141bec;
+  color: var(--hotel-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hotel-hotspot:not(:has(.hotel-hit-actions)) .hotel-hit:is(:hover, :focus-visible) .hotel-hit-label {
+  visibility: visible;
+}
+
+.hotel-collect-action,
+.hotel-item-action {
+  padding: 6px 10px;
+  border: 1px solid #aa354b;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hotel-collect-action {
+  background: #a11f36;
+  color: #fff2f5;
+  font-weight: 700;
+  box-shadow: 0 6px 14px #0008;
+}
+
+.hotel-collect-action:hover {
+  background: #c52d48;
+}
+
+.hotel-item-action {
+  color: var(--hotel-ink);
+  background: #2b111b;
+}
+
+.hotel-item-action:hover {
+  background: #461726;
+}
+
+.hotel-scene-card {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid #aa354b;
+  border-radius: 5px;
+  background: #1c0b12f5;
+  box-shadow: 0 8px 20px #080503b0;
+}
+
+.hotel-scene-card :is(h2, p) {
+  margin: 0 0 2px;
+  color: var(--hotel-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hotel-item-row {
+  display: flex;
+  gap: 6px;
+}
+
+.room101-drawer-view {
+  position: absolute;
+  left: 51%;
+  bottom: 10%;
+  z-index: 4;
+}
+
+.room101-monitor-image,
+.room103-painting-reverse {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 7%;
+  border-radius: inherit;
+  box-shadow: inset 0 0 16px #0b0808b0;
+  pointer-events: none;
+}
+
+.room101-monitor-image {
+  color: #b2d3b1;
+  background: repeating-linear-gradient(#29392d 0 1px, #1a261d 1px 3px);
+  font: 10px/1.2 Consolas, monospace;
+  text-align: left;
+}
+
+.room103-painting-reverse {
+  justify-content: center;
+  border: 4px solid #6e4627;
+  color: #281b0e;
+  background: #caab7c;
+  font: 700 clamp(11px, 1.2vw, 17px)/1.5 var(--hotel-display);
+}
+
+.room103-solvent-art {
+  position: absolute;
+  left: 25%;
+  bottom: 7%;
+  width: 48%;
+  height: 64%;
+  border: 1px solid #5b3b22;
+  border-top: 6px solid #251a13;
+  border-radius: 24% 24% 12% 12%;
+  background: linear-gradient(#825837 0 36%, #b99666 36% 74%, #533720 74%);
+  box-shadow: 2px 3px 6px #130c08c2;
+}
+
+.hotel-themed .sidebar {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 0;
+  background: #140e12;
+  border-color: var(--hotel-line);
+  overflow: hidden;
+  transition: width 200ms ease, opacity 160ms ease;
+}
+
+.hotel-themed .left-sidebar {
+  grid-area: 2 / 1;
+}
+
+.hotel-themed .right-sidebar {
+  grid-area: 2 / 3;
+}
+
+.hotel-themed .left-sidebar.open {
+  width: clamp(165px, 19.5vw, 250px);
+  min-width: 0;
+}
+
+.hotel-themed .right-sidebar.open {
+  width: clamp(215px, 23.4vw, 300px);
+  min-width: 0;
+}
+
+.hotel-themed .sidebar.closed {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hotel-themed .sidebar-content {
+  min-height: 0;
+}
+
+.hotel-themed .left-sidebar .sidebar-content { width: clamp(165px, 19.5vw, 250px); box-sizing: border-box; }
+.hotel-themed .right-sidebar .sidebar-content { width: clamp(215px, 23.4vw, 300px); box-sizing: border-box; }
+
+.evidence-inspection { width: min(560px, calc(100vw - 64px)); }
+.hotel-inspection[open] { animation: hotel-inspect-in 160ms ease-out; }
+.evidence-inspection-body { padding: 24px; }
+.inspection-scene-crop { height: 220px; background-size: 250% auto; background-repeat: no-repeat; border-bottom: 1px solid var(--hotel-line); }
+.evidence-inspection-body p { margin: 0 0 24px; color: #d6c1cd; line-height: 1.85; white-space: pre-wrap; user-select: text; }
+.evidence-inspection-body .hotel-item-action { display: block; margin: 8px 0; padding: 12px 18px; }
+.evidence-status { display: block; margin-top: 12px; font-size: 13px; color: var(--hotel-muted); }
+.hotel-collect-action:disabled { background: #30202b; color: #ccb5c1; border-color: #67505c; box-shadow: none; cursor: default; }
+.mirror-surface canvas { transition: opacity 350ms ease; }
+.mirror-surface.is-revealed canvas { opacity: 0; pointer-events: none; }
+.mirror-footer .hotel-collect-action { animation: hotel-inspect-in 200ms ease-out; }
+
+.hotel-themed .left-sidebar .sidebar-content {
+  padding-bottom: 73px;
+}
+
+.hotel-themed .sidebar-title {
+  color: var(--hotel-ink);
+  border-color: #6f2434;
+  font: 700 21px var(--hotel-display);
+  letter-spacing: 0.05em;
+}
+
+.hotel-themed :is(.inventory-group-title, .section-subtitle, .truth-progress-label, .empty-tip) {
+  color: var(--hotel-muted);
+}
+
+.hotel-themed .inventory-list {
+  border-color: var(--hotel-line);
+  background: #100a0e;
+}
+
+.hotel-themed .clue-card:not(.success-gray),
+.hotel-themed .clue-drop-box.filled {
+  border-color: #943148;
+  background: #281019;
+  color: var(--hotel-ink);
+}
+
+.hotel-themed .clue-card:hover:not(.success-gray) {
+  background: #411323;
+}
+
+.hotel-themed .clue-drop-box {
+  border-color: #743043;
+  color: var(--hotel-muted);
+}
+
+.hotel-themed .truth-progress-bar-fill {
+  background: #b52843;
+}
+
+.app-container :is(.start-screen, .ending-screen) {
+  background: linear-gradient(#10060ab8, #10060aeb), url("./assets/hotel-two-floors-black-red-v2.png") center / cover;
+}
+
+.app-container :is(.start-title, .ending-title, .truth-title, .final-choice-title) {
+  color: var(--hotel-ink);
+  font-family: var(--hotel-display);
+  text-shadow: 0 3px 20px #100409;
+  border-color: var(--hotel-line);
+}
+
+.app-container .start-subtitle {
+  color: var(--hotel-muted);
+}
+
+.start-screen .story-text {
+  min-height: min(280px, 38vh);
+  margin: clamp(12px, 2.5vh, 24px) 0;
+  padding: clamp(16px, 3.5vh, 32px) clamp(22px, 3vw, 40px);
+  overflow-y: auto;
+  justify-content: safe center;
+  font-size: clamp(0.95rem, 2.25vh, 1.075rem);
+  line-height: 1.7;
+}
+
+.start-screen .story-text p {
+  margin: 0 0 0.75em;
+}
+
+.start-screen .story-text p:last-child {
+  margin-bottom: 0;
+}
+
+.app-container :is(.story-text, .modal-content, .truth-flashback-container, .final-choice-content, .ending-content, .room101-modal-content, .room102-puzzle-modal) {
+  color: var(--hotel-ink);
+  border-color: #793043;
+  background: #170d13f5;
+  box-shadow: 0 22px 70px #080503bf;
+}
+
+.app-container :is(.modal-title, .room101-modal-title, .room102-puzzle-header h3, .dialog-title, .dialog-option-btn) {
+  color: var(--hotel-ink);
+}
+
+.app-container :is(.modal-input, .name-input, .chat-input, .room101-modal-input, .inline-tag-input) {
+  background: #0e090c;
+  border-color: var(--hotel-line);
+  color: var(--hotel-ink);
+}
+
+.app-container :is(.start-btn, .synthesize-btn, .modal-btn.confirm, .room101-modal-btn.confirm, .send-btn, .truth-action-btn, .final-btn.choice-1) {
+  background: #a11f36;
+  border-color: #c74a61;
+  color: #fff0f3;
+  box-shadow: none;
+}
+
+.app-container :is(.start-btn, .synthesize-btn, .modal-btn.confirm, .room101-modal-btn.confirm, .send-btn, .truth-action-btn, .final-btn.choice-1):hover {
+  background: #c8304d;
+  color: #fff0f3;
+  box-shadow: none;
+}
+
+.app-container :is(.modal-btn.cancel, .truth-review-btn, .dialog-option-btn, .room102-puzzle-btn, .restart-btn, .final-btn.choice-2) {
+  border-color: var(--hotel-line);
+  background: #251019;
+  color: var(--hotel-ink);
+}
+
+.hotel-themed .death-icon {
+  width: 50px;
+  height: 50px;
+  border: 1px solid #862b3a;
+  background: #240d16;
+}
+
+.hotel-themed .skull-shape {
+  transform: scale(0.72);
+  background: #e4bec8;
+}
+
+.hotel-themed .death-icon .notification-dot {
+  width: 8px;
+  height: 8px;
+  border-color: #210a13;
+  background: #e03f60;
+  box-shadow: 0 0 8px #d8285275;
+  animation: none;
+}
+
+.hotel-themed .death-dialog {
+  background: #180d14f5;
+  border-color: #873047;
+}
+
+.hotel-themed :is(.dialog-header, .chat-input-area, .dialog-options, .room102-puzzle-header) {
+  background: #29101b;
+  border-color: var(--hotel-line);
+}
+
+.hotel-themed .dialog-header {
+  border-radius: 8px 8px 0 0;
+}
+
+.hotel-themed .message-sender {
+  color: var(--hotel-muted);
+}
+
+.hotel-themed .chat-message .message-bubble {
+  background: #2d1921;
+  border-color: var(--hotel-line);
+  color: var(--hotel-ink);
+}
+
+.hotel-themed .collectible-text {
+  color: #f699aa !important;
+}
+
+.hotel-themed .notification-toast {
+  top: auto;
+  bottom: 55px;
+  transform: translateX(-50%);
+  color: #f5b8c7;
+  background: #250d18;
+  border-color: #a53550;
+  box-shadow: 0 8px 28px #080205b3;
+  animation-name: hotel-toast;
+}
+
+@keyframes hotel-toast {
+  0%, 100% { opacity: 0; }
+  12%, 88% { opacity: 1; }
+}
+.hotel-evidence-preview {
+  width: max-content;
+  max-width: min(300px, 35vw);
+  padding: 15px;
+  border: 1px solid #913146;
+  border-radius: 5px;
+  color: var(--hotel-ink);
+  background: #180c14f5;
+  box-shadow: 0 12px 30px #000a;
+  text-align: left;
+  animation: hotel-inspect-in 160ms ease-out;
+}
+.hotel-evidence-preview h2 { margin: 0 0 9px; font: 700 17px var(--hotel-display); }
+.hotel-evidence-preview p { max-height: 23vh; overflow-y: auto; margin: 0 0 12px; font-size: 14px; line-height: 1.7; white-space: normal; user-select: text; }
+.hotel-hotspot .hotel-hit-actions { top: calc(50% + 14px); }
+.hotel-hotspot:has(.hotel-evidence-preview) { z-index: 12; }
+.hotel-scene-card .hotel-evidence-preview { max-width: min(260px, 30vw); }
+.hotel-evidence-preview button:focus-visible { outline: 2px solid #f46b8d; }
+.hotel-themed .clue-card[data-dragging="true"] { opacity: 0.5; }
+.hotel-themed .clue-drop-box.drop-ready { border: 2px solid #f36587; background: #6e1735; color: #fff2f6; box-shadow: 0 0 18px #c2265550; }
+.hotel-themed .clue-drop-box.filled { animation: hotel-slot-arrive 180ms ease-out; }
+@keyframes hotel-slot-arrive { from { transform: scale(0.94); } to { transform: scale(1); } }
+
+.hotel-inspection {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 80px));
+  max-height: calc(100vh - 60px);
+  padding: 0;
+  border: 1px solid #863047;
+  border-radius: 6px;
+  background: #160d14;
+  color: #eee8ec;
+  box-shadow: 0 20px 80px #000c;
+}
+.hotel-inspection::backdrop { background: #080309d9; }
+.hotel-inspection-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; border-bottom: 1px solid #562035; }
+.hotel-inspection-header h2 { margin: 0; font: 700 22px var(--hotel-display); }
+.hotel-inspection-header button { width: 32px; height: 32px; border: 1px solid #793047; border-radius: 4px; color: #e8bdca; background: #2d1020; font-size: 25px; cursor: pointer; }
+.mirror-surface { position: relative; display: grid; place-items: center; aspect-ratio: 16/9; margin: 24px 28px 12px; border: 9px ridge #3d3039; background: radial-gradient(ellipse at 40% 30%, #b6adb7, #5c5967 80%); }
+.mirror-writing { color: #721b30; font: 700 clamp(34px, 5vw, 64px) "KaiTi", serif; letter-spacing: 0.12em; text-shadow: 1px 2px 3px #27041666; }
+.mirror-surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.mirror-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 28px 24px; }
+.mirror-footer p { flex-basis: 100%; margin: 0; color: #c3b2bc; font-size: 14px; }
+.mirror-footer progress { width: 150px; height: 5px; accent-color: #bd3755; }
+.mirror-collected { font-size: 14px; color: #e4829d; }
+.hotel-version-link { color: #b18a9a; font-size: 12px; text-decoration: none; margin-right: 8px; white-space: nowrap; }
+.hotel-version-link:hover { color: #f18da9; }
+.room203-inspector { background: #180c14; border-color: #8c2a43; }
+.room203-inspector::backdrop { background: #080309cf; }
+.room203-closeup { background: radial-gradient(ellipse, #30202a, #180d14); }
+.room203-close { border-color: #9d3454; background: #220d19f0; color: #f4d5e1; }
+.room203-close:hover { background: #52142d; }
+.room203-evidence p { color: #d6c1cd; }
+.room203-file { background: #a51e3e; color: #fff0f5; border-color: #cc4e6a; }
+.room203-file:hover { background: #c43052; }
+.app-container .room101-modal-btn.cancel { border-color: #6f2a40; color: #d8b7c6; background: #21101a; }
+.app-container .room102-puzzle-header { border-color: #582237; }
+.app-container .room102-puzzle-close { color: #efc1d3; }
+.app-container .room102-puzzle-piece.selected { border-color: #f46f9a; box-shadow: 0 0 14px #ba2c5750; }
+.hotel-scene-card { animation: hotel-inspect-in 160ms ease-out; }
+.room103-painting-reverse { animation: hotel-inspect-in 180ms ease-out; transform-origin: left center; }
+@keyframes hotel-inspect-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.app-container button { transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .app-container *, .app-container *::before, .app-container *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

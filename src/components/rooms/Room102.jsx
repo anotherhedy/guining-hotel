@@ -1,11 +1,13 @@
+import { gameStorage as localStorage } from '../../gameStorage'
 import React, { useState, useEffect } from 'react'
 import cluesData from '../../assets/clues.json'
+import RoomHotspot, { CollectAction } from './RoomHotspot'
 // ✅ 导入两张蜡笔画图片
 import drawing10203 from '../../assets/drawing-10203.png'
 import drawing10206 from '../../assets/drawing-10206.png'
 import './Room102.css'
 
-const Room102 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
+const Room102 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const collectable = cluesData.room102.collectable
   const uncollectable = cluesData.room102.uncollectable
   
@@ -108,7 +110,7 @@ const Room102 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     e.stopPropagation()
     if (!clue) return
     onCollect(clue)
-    setActiveClueId(null)
+
   }
   
   const handleBgClick = () => {
@@ -173,133 +175,27 @@ const Room102 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
   const clue10206 = getUncollectable('10206')
   
   return (
-    <div className="room102-container" onClick={handleBgClick}>
-      <button className="return-btn" onClick={onReturn}>
-        ← 返回旅馆
-      </button>
-
-      <div className="room102-content">
-        {/* 左侧区域 - 休息区 (35%) */}
-        <div className="room102-zone room102-rest-zone">
-          <div className="room102-wall-decorations">
-            <div className="room102-height-mark"></div>
-            <div className="room102-sticker sticker-star"></div>
-            <div className="room102-sticker sticker-bear"></div>
-          </div>
-          
-          <div className="room102-nightstand">
-            <div className="room102-lamp"></div>
-            {/* 102 钥匙串 (10201) */}
-            <div
-              className={`room102-clue-item room102-clue-keys ${isCollected('10201') ? 'collected' : ''}`}
-              onClick={(e) => handleItemClick(e, clue10201, true)}
-              title={clue10201?.clueName}
-            >
-              {activeClueId === '10201' && !isCollected('10201') && (
-                <div className="room102-collect-label" onClick={(e) => handleLabelClick(e, clue10201)}>
-                  【可收集】
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div
-            className={`room102-clue-item room102-bed ${isCollected('10202') ? 'collected' : ''}`}
-            onClick={(e) => handleItemClick(e, clue10202, true)}
-            title={clue10202?.clueName}
-          >
-            <div className="room102-bed-frame"></div>
-            <div className="room102-mattress"></div>
-            <div className="room102-quilt"></div>
-            <div className="room102-pillow"></div>
-            <div className="room102-plush-toy"></div>
-            {activeClueId === '10202' && !isCollected('10202') && (
-              <div className="room102-collect-label" onClick={(e) => handleLabelClick(e, clue10202)}>
-                【可收集】
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 中间区域 - 游戏区 (35%) */}
-        <div className="room102-zone room102-play-zone">
-          <div className="room102-carpet"></div>
-          
-          <div className="room102-blocks-area">
-            {/* 102 积木 (10204) - Uncollectable */}
-            <div 
-              className="room102-clue-item room102-blocks-clue"
-              onClick={(e) => handleItemClick(e, clue10204, false)}
-              title={clue10204?.clueName}
-            >
-              <div className="room102-block block-orange"></div>
-              <div className="room102-block block-blue"></div>
-              <div className="room102-block block-green"></div>
-              <div className="room102-block block-yellow"></div>
-            </div>
-          </div>
-
-          <div className="room102-toy-box">
-            <div className="room102-toy-box-lid"></div>
-            <div className="room102-toy-inside"></div>
-          </div>
-        </div>
-
-        {/* 右侧区域 - 学习区 (30%) */}
-        <div className="room102-zone room102-study-zone">
-          <div className="room102-shelf">
-            <div className="room102-shelf-item book-1"></div>
-            <div className="room102-shelf-item book-2"></div>
-            <div className="room102-shelf-item figure"></div>
-          </div>
-
-          <div className="room102-desk">
-            <div className="room102-desk-top"></div>
-            {/* 102 糖果 (10205) - Uncollectable */}
-            <div 
-              className="room102-clue-item room102-clue-candy"
-              onClick={(e) => handleItemClick(e, clue10205, false)}
-              title={clue10205?.clueName}
-            />
-            
-            {/* 102 奇怪的蜡笔画 (10203) - Collectable with Puzzle */}
-            <div
-              className={`room102-clue-item room102-clue-crayon-drawing ${isCollected('10203') ? 'collected' : ''} ${puzzleCompleted['10203'] ? 'puzzle-completed' : ''}`}
-              onClick={(e) => handleItemClick(e, clue10203, true)}
-              title={clue10203?.clueName}
-            >
-              <div className="room102-crayon-box">
-                <div className="room102-crayon crayon-red"></div>
-                <div className="room102-crayon crayon-blue"></div>
-              </div>
-              {/* ✅ 移除问号遮挡，仅保留画纸背景 */}
-              <div className="room102-drawing-paper"></div>
-              {activeClueId === '10203' && !isCollected('10203') && (
-                <div className="room102-collect-label" onClick={(e) => handleLabelClick(e, clue10203)}>
-                  【可收集】
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="room102-wall-frames">
-            {/* 102 可爱的蜡笔画 (10206) - Uncollectable with Puzzle */}
-            <div 
-              className={`room102-clue-item room102-family-drawing ${puzzleCompleted['10206'] ? 'puzzle-completed' : ''}`}
-              onClick={(e) => handleItemClick(e, clue10206, false)}
-              title={clue10206?.clueName}
-            >
-              {/* ✅ 移除问号遮挡，仅保留画纸背景 */}
-              <div className="room102-drawing-content"></div>
-              <div className="room102-thumbtack pin-top-left"></div>
-              <div className="room102-thumbtack pin-top-right"></div>
-              {!puzzleCompleted['10206'] && (
-                <div className="room102-puzzle-hint">点击拼合</div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="hotel-room-interactions" onClick={handleBgClick}>
+      {[
+        { at: [11.4, 63.4, 6, 5], label: '钥匙串', clue: clue10201, collectable: true },
+        { at: [27, 64.2, 21, 19], label: '床铺', clue: clue10202, collectable: true },
+        { at: [51.5, 81, 23, 17], label: '积木', clue: clue10204 },
+        { at: [81.5, 53.5, 14, 6.2], label: '桌上的蜡笔画', clue: clue10203, collectable: true },
+        { at: [94.5, 53.3, 6.4, 5.5], label: '糖果', clue: clue10205 },
+        { at: [79.5, 35.1, 12.2, 15], label: '墙上的蜡笔画', clue: clue10206 },
+      ].map(({ at, label, clue, collectable }) => (
+        <RoomHotspot
+          key={clue.clueId}
+          at={at}
+          label={label}
+          collected={isCollected(clue.clueId)}
+          onClick={(e) => handleItemClick(e, clue, collectable)}
+        >
+          {activeClueId === clue.clueId && (
+            <CollectAction onClose={() => setActiveClueId(null)} clue={clue} onClick={(e) => handleLabelClick(e, clue)} />
+          )}
+        </RoomHotspot>
+      ))}
 
       {/* ✅ 拼图模态框 */}
       {isPuzzleOpen && activePuzzleId && (
@@ -307,7 +203,7 @@ const Room102 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
           <div className={`room102-puzzle-modal room102-puzzle-${activePuzzleId}`} onClick={e => e.stopPropagation()}>
             <div className="room102-puzzle-header">
               <h3>拼合蜡笔画</h3>
-              <button className="puzzle-close" onClick={() => {
+              <button type="button" className="room102-puzzle-close" aria-label="关闭拼图" onClick={() => {
                 setIsPuzzleOpen(false)
                 setSelectedPiece(null)
               }}>×</button>
@@ -335,7 +231,7 @@ const Room102 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
               <button className="room102-puzzle-btn room102-puzzle-reset" onClick={resetPuzzle}>
                 重置
               </button>
-              <button className="puzzle-btn cancel" onClick={() => {
+              <button type="button" className="room102-puzzle-btn" onClick={() => {
                 setIsPuzzleOpen(false)
                 setSelectedPiece(null)
               }}>

@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import cluesData from '../../assets/clues.json'
+import RoomHotspot, { CollectAction } from './RoomHotspot'
 import Phone from '../../components/Phone/Phone'  // ✅ 新增：导入 Phone 组件
-import './Room103.css'
 
-const Room103 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
+const Room103 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const [activeClueId, setActiveClueId] = useState(null)
   const [isPhoneOpen, setIsPhoneOpen] = useState(false)  // ✅ 保留：手机打开状态
   const [paintingFlipped, setPaintingFlipped] = useState(false)
@@ -37,7 +37,7 @@ const Room103 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     e.stopPropagation()
     if (!clue) return
     onCollect(clue)
-    setActiveClueId(null)
+
   }
   
   // ✅ 修改：打开手机
@@ -115,114 +115,45 @@ const Room103 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
   const getClue = (id) => room103Clues.find(c => c.clueId === id)
   
   return (
-    <div className="room103-container" onClick={handleBgClick}>
-      <button className="return-btn" onClick={onReturn}>
-        ← 返回旅馆
-      </button>
+    <div className="hotel-room-interactions" onClick={handleBgClick}>
+      <RoomHotspot
+        at={[17.2, 42.8, 30, 42]}
+        label="窗户与房门"
+        collected={isCollected('10301')}
+        onClick={(e) => handleClueClick(e, '10301', true)}
+      >
+        {activeClueId === '10301' && (
+          <CollectAction onClose={() => setActiveClueId(null)} clue={getClue('10301')} onClick={(e) => handleLabelClick(e, getClue('10301'))} />
+        )}
+      </RoomHotspot>
 
-      <div className="room103-content">
-        {/* 左侧区域：窗户与房门 */}
-        <div className="room103-zone-left">
-          <div 
-            className={`room103-doorwin room103-clue-item ${isCollected('10301') ? 'collected' : ''}`}
-            onClick={(e) => handleClueClick(e, '10301', true)}
-          >
-            <div className="room103-window">
-              <div className="room103-window-dust"></div>
-            </div>
-            {activeClueId === '10301' && !isCollected('10301') && (
-              <div className="room103-collect-tag" onClick={(e) => handleLabelClick(e, getClue('10301'))}>
-                【可收集】
-              </div>
-            )}
-          </div>
-        </div>
+      <RoomHotspot
+        at={[54.3, 34.4, 20.7, 22]}
+        label={paintingFlipped ? '翻回油画' : '翻看旅馆油画'}
+        collected={isCollected('10302')}
+        onClick={handlePaintingClick}
+        artwork={paintingFlipped && <span className="room103-painting-reverse">这家山上的旅馆跟我的作品主题很契合...</span>}
+      >
+        {activeClueId === '10302' && (
+          <CollectAction onClose={() => setActiveClueId(null)} clue={getClue('10302')} onClick={(e) => handleLabelClick(e, getClue('10302'))} />
+        )}
+      </RoomHotspot>
 
-        {/* 中间区域：画架、书桌、墙面 */}
-        <div className="room103-zone-middle">
-          {/* 墙面画作 */}
-          <div className="room103-wall">
-            <div className="room103-wall-texture"></div>
-            <div className="room103-painting"></div>
-            <div className="room103-painting"></div>
-            
-            {/* 可翻转的画作 (10302) */}
-            <div 
-              className={`room103-painting room103-painting-flippable room103-clue-item ${isCollected('10302') ? 'collected' : ''} ${paintingFlipped ? 'flipped' : ''}`}
-              onClick={handlePaintingClick}
-            >
-              <div className="room103-painting-front"></div>
-              <div className="room103-painting-back">
-                这家山上的旅馆跟我的作品主题很契合...
-              </div>
-              {activeClueId === '10302' && !isCollected('10302') && (
-                <div 
-                  className="room103-collect-tag" 
-                  style={paintingFlipped ? { left: '110%' } : {}}
-                  onClick={(e) => handleLabelClick(e, getClue('10302'))}
-                >
-                  【可收集】
-                </div>
-              )}
-            </div>
-            
-            <div className="room103-painting"></div>
-          </div>
+      <RoomHotspot at={[62.5, 60.7, 6.8, 5.5]} label="手机" onClick={handlePhoneClick} />
+      {isHiddenUnlocked('10303') && (
+        <RoomHotspot
+          at={[56, 58.7, 6, 9]}
+          label="松节油"
+          collected={isCollected('10303')}
+          artwork={<span className="room103-solvent-art" aria-hidden="true" />}
+          onClick={(e) => handleClueClick(e, '10303', true)}
+        >
+          {activeClueId === '10303' && (
+            <CollectAction onClose={() => setActiveClueId(null)} clue={getClue('10303')} onClick={(e) => handleLabelClick(e, getClue('10303'))} />
+          )}
+        </RoomHotspot>
+      )}
 
-          {/* 画架 */}
-          <div className="room103-easel">
-            <div className="room103-easel-stand"></div>
-            <div className="room103-canvas"></div>
-          </div>
-
-          {/* 书桌 */}
-          <div className="room103-desk">
-            <div className="room103-palette">
-              <div className="room103-paint-blob room103-paint-red"></div>
-              <div className="room103-paint-blob room103-paint-green"></div>
-              <div className="room103-paint-blob room103-paint-blue"></div>
-              <div className="room103-paint-blob room103-paint-yellow"></div>
-            </div>
-            
-            <div className="room103-brushes">
-              <div className="room103-brush"></div>
-              <div className="room103-brush"></div>
-              <div className="room103-brush"></div>
-            </div>
-
-            {/* 隐藏的松节油 (10303) */}
-            <div 
-              className={`room103-turpentine room103-clue-item ${isHiddenUnlocked('10303') ? 'visible' : ''} ${isCollected('10303') ? 'collected' : ''}`}
-              onClick={(e) => isHiddenUnlocked('10303') && handleClueClick(e, '10303', true)}
-              style={{ display: isHiddenUnlocked('10303') ? 'block' : 'none' }}
-            >
-              {activeClueId === '10303' && !isCollected('10303') && (
-                <div className="room103-collect-tag" onClick={(e) => handleLabelClick(e, getClue('10303'))}>
-                  【可收集】
-                </div>
-              )}
-            </div>
-
-            {/* ✅ 修改：手机 - 简化为点击区域，实际 UI 由 Phone 组件渲染 */}
-            <div className="room103-phone" onClick={handlePhoneClick}>
-              <div className="room103-phone-screen"></div>
-            </div>
-          </div>
-        </div>
-
-        {/* 右侧区域：床、箱子 */}
-        <div className="room103-zone-right">
-          <div className="room103-bed">
-            <div className="room103-bed-mattress"></div>
-          </div>
-          
-          <div className="room103-box">
-            <div className="room103-box-lid"></div>
-          </div>
-        </div>
-      </div>
-
-      {/* ✅ 修改：使用 Phone 组件替换原有 phone-ui */}
       <Phone
         isOpen={isPhoneOpen}
         onClose={() => setIsPhoneOpen(false)}

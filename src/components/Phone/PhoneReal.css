@@ -1,0 +1,65 @@
+.prop-phone-overlay { position:fixed; inset:0; display:grid; place-items:center; background:#060407db; backdrop-filter:blur(5px); z-index:3100; }
+.prop-phone { position:relative; width:382px; height:min(792px,calc(100vh - 32px)); padding:10px; border:2px solid #494b4d; border-radius:48px; background:#141516; box-shadow:0 30px 100px #000c,inset 0 0 0 3px #000; color:#171717; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+.prop-phone * { box-sizing:border-box; }
+.prop-phone { box-sizing:border-box; }
+.prop-phone button { font:inherit; cursor:pointer; border:0; border-radius:0; box-shadow:none; background:none; color:inherit; padding:0; }
+.prop-phone button:focus-visible { outline:2px solid #2487df; outline-offset:-3px; }
+.prop-phone svg { width:24px; height:24px; vertical-align:middle; flex-shrink:0; }
+.pp-screen { height:100%; border-radius:36px; overflow:hidden; display:flex; flex-direction:column; background:#ededed; position:relative; }
+.pp-screen.pp-wallpaper { background:radial-gradient(ellipse at 0 80%,#829da0,transparent 65%),linear-gradient(155deg,#193e46,#43685e 60%,#e2bba1); color:#fff; }
+.prop-phone .pp-close { position:absolute; right:-48px; top:4px; width:36px; height:36px; border:1px solid #72646b; border-radius:50%; color:#fff; font-size:26px; background:#1b1219; }
+.pp-status { height:45px; padding:12px 22px 5px; display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; flex-shrink:0; position:relative; }
+.pp-status > span:last-child { display:flex; gap:4px; }
+.pp-status svg { width:16px; height:16px; }
+.pp-island { position:absolute; left:50%; top:9px; transform:translateX(-50%); width:86px; height:22px; background:#08090b; border-radius:16px; }
+.pp-lock { flex:1; text-align:center; padding:18px 30px; overflow:auto; }
+.pp-lock-clock { font-size:74px; font-weight:300; line-height:1.25; letter-spacing:-4px; }
+.pp-unlock-prompt { margin-top:40px; }
+.pp-unlock-prompt h2 { font-size:18px; margin:8px 0; }
+.pp-unlock-prompt p { white-space:pre-line; font-size:13px; }
+.pp-unlock-prompt input { width:100%; padding:14px; border-radius:12px; border:1px solid #ffffff60; background:#fff2; color:white; text-align:center; font-size:22px; letter-spacing:6px; }
+.prop-phone .pp-unlock-prompt button { padding:9px 35px; border-radius:8px; background:#ffffff30; }
+.pp-error { min-height:20px; color:#ffe0dc; }
+.pp-date { padding:30px 0 38px; text-align:center; font-size:19px; }
+.pp-apps { display:grid; grid-template-columns:repeat(4,1fr); padding:0 20px; gap:20px 14px; }
+.pp-apps button { display:flex; flex-direction:column; align-items:center; gap:7px; font-size:12px; white-space:nowrap; }
+.pp-app-icon { display:grid; place-items:center; width:57px; height:57px; border-radius:14px; color:white; box-shadow:0 3px 6px #0002; }
+.pp-app-icon svg { width:34px; height:34px; }
+.pp-app-icon.wechat { background:#07c160; }.pp-app-icon.news { background:#df3037; }.pp-app-icon.drive { background:#438dec; }
+.pp-app { display:flex; flex-direction:column; flex:1; min-height:0; background:#ededed; }
+.pp-header { height:48px; flex-shrink:0; display:grid; grid-template-columns:65px 1fr 65px; align-items:center; padding:0 8px; border-bottom:1px solid #dedede; }
+.pp-header h2 { margin:0; font-size:17px; text-align:center; font-weight:600; color:#151515; }
+.prop-phone .pp-header button { text-align:left; padding-left:8px; font-size:37px; line-height:1; }
+.pp-menu { text-align:right; padding-right:13px; font-size:24px; letter-spacing:1px; }
+.pp-list,.pp-chat-scroll,.pp-moments-scroll,.pp-news-scroll,.pp-drive-scroll { overflow-y:auto; min-height:0; flex:1; overscroll-behavior:contain; }
+.pp-list { background:white; }
+.prop-phone .pp-contact { display:flex; width:100%; align-items:center; gap:13px; padding:14px 15px 14px 18px; text-align:left; }
+.pp-contact-wrap { position:relative; }
+.pp-contact-wrap:not(:last-child)::after { content:''; position:absolute; left:79px; right:0; bottom:0; border-bottom:1px solid #eee; }
+.pp-avatar { display:grid; place-items:center; width:44px; height:44px; border-radius:5px; background:linear-gradient(145deg,#b2c0c8,#8fa1b1); color:#f8fbff; font-size:20px; flex-shrink:0; }
+.pp-avatar svg { width:28px; height:28px; stroke-width:1.4; }
+.pp-contact-wrap:nth-child(2n) .pp-avatar { background:linear-gradient(145deg,#b9baaa,#8b9e8e); }
+.pp-contact-text { flex:1; min-width:0; }
+.pp-contact-text > span { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.pp-contact-text strong { font-weight:500; font-size:16px; }.pp-contact-text time { color:#aaa; font-size:10px; white-space:nowrap; }
+.pp-contact-text small { display:block; color:#999; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px; }
+.prop-phone .pp-collect { display:block; color:#576b95; font-size:12px; border:1px solid #d5d9df; background:#f8f9fb; padding:5px 12px; border-radius:5px; margin:8px 16px 12px auto; }
+.prop-phone .pp-collect:disabled { color:#999; cursor:default; border-color:transparent; background:transparent; }
+.pp-contact-wrap .pp-collect { margin-top:0; margin-bottom:0; position:relative; top:-7px; }
+.pp-chat-scroll { padding:12px 12px 24px; background:#ededed; }
+.pp-message-time { text-align:center; font-size:11px; color:#999; padding:10px 0 14px; }
+.pp-message { display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
+.pp-message.sent { flex-direction:row-reverse; }.pp-message .pp-avatar { width:38px; height:38px; font-size:17px; }
+.pp-bubble { position:relative; max-width:calc(100% - 97px); background:white; color:#161616; border-radius:4px; padding:9px 11px; line-height:1.6; font-size:15px; word-break:break-word; }
+.pp-bubble::before { content:''; position:absolute; left:-5px; top:14px; border-right:6px solid white; border-top:5px solid transparent; border-bottom:5px solid transparent; }
+.pp-message.sent .pp-bubble { background:#95ec69; }.pp-message.sent .pp-bubble::before { left:auto; right:-5px; border-right:0; border-left:6px solid #95ec69; }
+.pp-tabs { display:flex; justify-content:space-around; background:#f7f7f7; border-top:1px solid #d9d9d9; padding:7px 0; flex-shrink:0; }
+.prop-phone .pp-tabs button { width:25%; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; }.pp-tabs button[aria-current] { color:#07b45b; }
+.pp-discover { flex:1; padding-top:10px; }.prop-phone .pp-discover button { display:flex; align-items:center; gap:16px; width:100%; background:white; padding:14px 20px; }.pp-discover button span:last-child { margin-left:auto; color:#aaa; }
+.pp-profile { padding:30px; background:white; display:flex; gap:20px; align-items:center; }.pp-profile h3 { color:#171717; }
+.pp-moments-scroll { background:white; }.pp-moments-cover { height:160px; margin-bottom:28px; background:linear-gradient(145deg,#9caaa9,#495c62); display:flex; justify-content:flex-end; align-items:flex-end; gap:15px; padding:0 16px; color:white; }.pp-moments-cover .pp-avatar { width:64px; height:64px; transform:translateY(16px); border:2px solid white; }
+.pp-moment { display:flex; gap:11px; padding:17px 14px; border-bottom:1px solid #eee; }.pp-moment > div { flex:1; min-width:0; }.pp-moment strong { color:#576b95; font-size:14px; }.pp-moment p { margin:5px 0 12px; white-space:pre-wrap; color:#151515; }.pp-moment-meta { display:flex; justify-content:space-between; color:#aaa; font-size:11px; }.pp-moment-meta span { color:#576b95; background:#f2f2f2; padding:0 5px; font-size:18px; }.pp-moment-social { background:#f5f5f5; margin-top:8px; padding:6px; color:#576b95; font-size:12px; }.pp-moment-social svg { width:13px; height:13px; margin-left:5px; }
+.pp-news { background:white; }.pp-section-caption { padding:12px 18px; font-size:12px; color:#999; background:#f7f7f7; }.pp-news-row { padding:16px 18px; border-bottom:1px solid #eee; }.prop-phone .pp-news-row > button { position:relative; width:100%; text-align:left; padding-right:15px; }.pp-news-row h3 { font-size:17px; line-height:1.5; color:#171717; margin:0 0 8px; font-weight:600; }.pp-news-row p { font-size:13px; color:#888; margin:0 0 10px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }.pp-news-row time,.pp-news-article > time { color:#999; font-size:11px; }.pp-news-row button > span { position:absolute; right:0; top:15px; color:#aaa; }.pp-news-article { padding:23px 20px; }.pp-news-article h1 { color:#111; font-size:24px; line-height:1.45; margin:0 0 16px; }.pp-news-article p { font-size:17px; line-height:1.9; color:#333; margin:24px 0; white-space:pre-wrap; }.pp-news-article aside { border-left:3px solid #b84040; padding-left:14px; }
+.pp-drive { background:#edf0f3; }.pp-map { height:290px; position:relative; background:linear-gradient(145deg,#dfebde,#e6e9e5 60%,#d6e3ec); }.pp-map svg { width:100%; height:100%; }.pp-map > span { position:absolute; bottom:10px; right:15px; color:#747d7a; font-size:10px; }.pp-drive-card { position:relative; margin:-10px 12px 20px; padding:20px; border-radius:16px; background:white; box-shadow:0 3px 14px #43576812; }.pp-drive-card small { color:#939a9c; }.pp-drive-card h3 { font-size:18px; color:#20282c; margin:5px 0 20px; }.pp-trip-point { padding:8px 0; display:flex; align-items:center; gap:12px; }.pp-trip-point i { width:8px; height:8px; border-radius:50%; background:#20a27e; }.pp-trip-point.destination i { background:#e45b50; }.pp-drive-card p { border-top:1px solid #eee; padding-top:15px; font-size:13px; color:#777; }
+.prop-phone .pp-home-indicator { flex-shrink:0; height:24px; width:100%; display:grid; place-items:center; background:#ededed; }.pp-home-indicator span { height:4px; width:115px; border-radius:4px; background:#111; }
+@media(prefers-reduced-motion:reduce) { .prop-phone * { scroll-behavior:auto!important; transition:none!important; } }

@@ -1,0 +1,14 @@
+.evidence-document table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; line-height:1.8; }
+.evidence-document th,.evidence-document td { border:1px solid #76645080; padding:10px 8px; text-align:left; word-break:break-word; }
+.evidence-document th { font-weight:400; color:#5b5149; background:#d7c9b138; }
+.evidence-document .identity-obscured { min-width:0; width:90%; height:13px; background:linear-gradient(12deg,#c9c5b2,#f8efd4 40%,#ddd5bf 70%,transparent); filter:blur(2px); }
+.evidence-id .identity-obscured { background:repeating-radial-gradient(ellipse at 35% 20%,#e9f1f4aa 0 2px,#c5d3db 3px 4px,#f8ffffc9 5px 8px); filter:blur(2px); border-radius:40% 20% 35% 10%; }
+.evidence-id { background-image:repeating-radial-gradient(ellipse at 35% 70%,transparent 0 3px,#7d9ca918 4px 5px),linear-gradient(135deg,#e7eff6,#d8e5ee 60%,#c8d8e4); }
+.evidence-document.paper-medical { background:#eee5db; box-shadow:0 5px 15px #0007,inset 5px 0 #cfbac9; font-family:"SimSun",serif; }
+.paper-medical h3 { text-align:center; letter-spacing:5px; border:0; }.paper-institution { width:55%; margin:0 auto 10px; }.paper-medical th { width:15%; }.evidence-document .paper-footnote { margin-top:20px; color:#756455; font-size:12px; }
+.evidence-document.paper-waybill { background:linear-gradient(90deg,#e1d6a2 0 7px,#f3ebc8 8px 98%,#c9c2aa 99%); border:1px dashed #9f956d; }.paper-waybill h3 { text-align:center; }.paper-waybill th { width:25%; }
+.evidence-document.paper-register { box-shadow:inset 13px 0 #714535,inset 18px 0 #b29b7d,0 5px 20px #0006; padding-left:35px; }.paper-register h3 { letter-spacing:8px; text-align:center; }
+.evidence-document.paper-ledger { background:repeating-linear-gradient(0deg,#a592701f 0 1px,transparent 1px 30px),#e8d9ba; border-left:5px solid #4b5142; }.paper-ledger td { font-family:"KaiTi",serif; font-size:19px; }.paper-ledger th,.paper-ledger td { border-color:#95745a90; }
+.evidence-document.paper-diary { font-family:"KaiTi","SimSun",serif; background:repeating-linear-gradient(0deg,transparent 0 30px,#74675825 31px 32px),#e8d8b5; clip-path:polygon(1% 2%,17% 0,31% 2%,55% 0,72% 2%,99% 0,100% 35%,98% 61%,100% 99%,75% 98%,56% 100%,34% 98%,0 100%); }.paper-diary p { font-size:18px; line-height:2; }
+.paper-license dl { display:grid; grid-template-columns:90px 1fr; gap:18px 12px; margin:25px 0; }.paper-license dd { margin:0; }.paper-license h3 { text-align:center; letter-spacing:10px; }
+.evidence-document.paper-newspaper { background:#d5c9b0; }.paper-newspaper h3 { font-size:30px; border-top:3px double #554b3e; border-bottom:3px double #554b3e; text-align:center; padding:10px; }.paper-newspaper p { column-count:2; column-gap:24px; text-align:justify; }

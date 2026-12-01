@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import cluesData from '../../assets/clues.json'
+import pillowOpenArt from '../../assets/interaction-pillow202-open.png'
+import RoomHotspot, { CollectAction, SceneInspection } from './RoomHotspot'
 import Phone from '../Phone/Phone'
-import './Room202.css'
 
-const Room202 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
+const Room202 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const [activeClueId, setActiveClueId] = useState(null)
   const [isPhoneOpen, setIsPhoneOpen] = useState(false)
   const [pillowLifted, setPillowLifted] = useState(false)
@@ -24,6 +25,7 @@ const Room202 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     if (!clue) return
 
     if (isCollected(clueId) || !isCollectable) {
+      setPillowLifted(false)
       onShowDetail({
         id: clue.clueId,
         content: clue.clueDesc,
@@ -38,7 +40,7 @@ const Room202 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     e.stopPropagation()
     if (!clue) return
     onCollect(clue)
-    setActiveClueId(null)
+
   }
 
   const handleBgClick = () => {
@@ -75,108 +77,39 @@ const Room202 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     driveData: null
   }
 
+  const bagClueId = isHiddenUnlocked('20204') ? '20204' : '20201'
+
   return (
-    <div className="room202-container" onClick={handleBgClick}>
-      <button className="return-btn" onClick={onReturn}>
-        ← 返回旅馆
-      </button>
-
-      <div className="room202-scene">
-        {/* 墙面装饰：女儿的照片和日历 */}
-        <div className="room202-wall-decor">
-          <div className="room202-daughter-photo" title="女儿的照片"></div>
-          <div className="room202-calendar"></div>
-        </div>
-
-        {/* 窗户区域 */}
-        <div className="room202-window-area">
-          <div className="room202-window-frame">
-            <div className="room202-night-rain"></div>
-          </div>
-        </div>
-
-        {/* 床铺：凌乱的被褥 */}
-        <div className="room202-bed-scene">
-          <div className="room202-bed-frame">
-            <div className="room202-sheets"></div>
-            <div 
-              className={`room202-pillow-item ${pillowLifted ? 'lifted' : ''}`}
-              onClick={handlePillowClick}
-            >
-              <div className="room202-pillow-shadow"></div>
-            </div>
-            
-            {/* 隐藏在枕头下的钱包 (20205) */}
-            <div 
-              className={`room202-wallet-clue ${pillowLifted ? 'visible' : ''}`}
-              onClick={(e) => handleClueClick(e, '20205', false)}
-            >
-              <div className="room202-wallet-shape"></div>
-            </div>
-
-            {/* 床尾的老旧手提包 (20201 / 20204) */}
-            <div 
-              className={`room202-bag-clue ${
-                isHiddenUnlocked('20204') 
-                  ? (isCollected('20204') ? 'collected' : '') 
-                  : (isCollected('20201') ? 'collected' : '')
-              }`}
-              onClick={(e) => isHiddenUnlocked('20204') ? handleClueClick(e, '20204', true) : handleClueClick(e, '20201', true)}
-            >
-              <div className="room202-bag-handle"></div>
-              {(activeClueId === '20201' && !isCollected('20201')) && (
-                <div className="room202-collect-tag left-side" onClick={(e) => handleLabelClick(e, getClue('20201'))}>
-                  【可收集】
-                </div>
-              )}
-              {(activeClueId === '20204' && !isCollected('20204')) && (
-                <div className="room202-collect-tag left-side" onClick={(e) => handleLabelClick(e, getClue('20204'))}>
-                  【可收集】
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 书桌区域：杂乱的桌面 */}
-        <div className="room202-desk-scene">
-          <div className="room202-desk-surface">
-            {/* 手机 (打开手机组件) */}
-            <div className="room202-phone-item" onClick={(e) => { e.stopPropagation(); setIsPhoneOpen(true); }}>
-              <div className="room202-phone-screen"></div>
-            </div>
-
-            {/* 烟灰缸 (20203) */}
-            <div 
-              className={`room202-ashtray-item ${isCollected('20203') ? 'collected' : ''}`}
-              onClick={(e) => handleClueClick(e, '20203', true)}
-            >
-              <div className="room202-ashtray-smoke"></div>
-              {activeClueId === '20203' && !isCollected('20203') && (
-                <div className="room202-collect-tag" onClick={(e) => handleLabelClick(e, getClue('20203'))}>
-                  【可收集】
-                </div>
-              )}
-            </div>
-
-            {/* 运输单 (20206) */}
-            <div 
-              className="room202-transport-clue"
-              onClick={(e) => handleClueClick(e, '20206', false)}
-            >
-              <div className="room202-paper-texture"></div>
-            </div>
-          </div>
-          <div className="room202-desk-legs"></div>
-        </div>
-
-        {/* 装饰性杂物：增加画面充实度 */}
-        <div className="room202-decorations">
-          <div className="room202-debris box"></div>
-          <div className="room202-debris tire"></div>
-          <div className="room202-debris tools"></div>
-        </div>
-      </div>
+    <div className="hotel-room-interactions" onClick={handleBgClick}>
+      <RoomHotspot at={[13.9, 51.4, 15.1, 8.4]} label={pillowLifted ? '放回枕头' : '翻看枕头'} onClick={handlePillowClick}>
+        {pillowLifted && (
+          <SceneInspection title="枕头下" scene={{ detailSrc: pillowOpenArt, kind: 'pillow-inspection', alt: '掀开的枕头下放着一只旧钱包' }} onClose={() => setPillowLifted(false)}>
+            <button type="button" className="hotel-item-action pillow-object-action" onClick={(e) => handleClueClick(e, '20205', false)}>钱包</button>
+          </SceneInspection>
+        )}
+      </RoomHotspot>
+      <RoomHotspot
+        at={[37.7, 73.5, 13, 16]}
+        label="手提包"
+        collected={isCollected(bagClueId)}
+        onClick={(e) => handleClueClick(e, bagClueId, true)}
+      >
+        {['20201', '20204'].map(id => activeClueId === id && (
+          <CollectAction onClose={() => setActiveClueId(null)} key={id} clue={getClue(id)} onClick={(e) => handleLabelClick(e, getClue(id))} />
+        ))}
+      </RoomHotspot>
+      <RoomHotspot at={[66.7, 55.8, 7, 7]} label="手机" onClick={(e) => { e.stopPropagation(); setIsPhoneOpen(true); }} />
+      <RoomHotspot
+        at={[76.6, 56.5, 10.2, 7.5]}
+        label="烟灰缸"
+        collected={isCollected('20203')}
+        onClick={(e) => handleClueClick(e, '20203', true)}
+      >
+        {activeClueId === '20203' && (
+          <CollectAction onClose={() => setActiveClueId(null)} clue={getClue('20203')} onClick={(e) => handleLabelClick(e, getClue('20203'))} />
+        )}
+      </RoomHotspot>
+      <RoomHotspot at={[89.8, 60.5, 15.2, 11]} label="货物运输单" onClick={(e) => handleClueClick(e, '20206', false)} />
 
       <Phone
         isOpen={isPhoneOpen}

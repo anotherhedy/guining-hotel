@@ -1,204 +1,96 @@
-import React, { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import cluesData from '../../assets/clues.json'
+import storageArt from '../../assets/room203-storage.webp'
+import beamArt from '../../assets/room203-beam.webp'
+import RoomHotspot from './RoomHotspot'
+import EvidenceVisual from './EvidenceVisual'
 import './Room203.css'
 
-/* ---------------- 203 杂物间组件 ---------------- */
-const Room203 = ({ onReturn, onCollect, onShowDetail, inventory, isTruth1Unlocked, unlockedHiddenIds }) => {
-  const [activeClueId, setActiveClueId] = useState(null) // 当前点击的线索ID（显示【可收集】标签）
+const clues = [...cluesData.room203.collectable, ...cluesData.room203.uncollectable]
 
-  // 获取203房间的线索数据
-  const room203Clues = cluesData.room203.collectable
-  const uncollectableClues = cluesData.room203.uncollectable
+// Percentages are measured against the full 3:2 room illustration.
+const objects = [
+  { id: '20301', label: '旧报纸', x: 22.4, y: 40.1, width: 13, height: 10 },
+  { id: '20302', label: '灭火器', x: 24.7, y: 54.7, width: 8, height: 19 },
+  { id: '20303', label: '房梁碎片', x: 19.5, y: 78, width: 24, height: 10, art: beamArt },
+  { id: '20304', label: '画笔', x: 54, y: 70.1, width: 13, height: 10 },
+  { id: '20305', label: '住户记录碎片', x: 80, y: 51, width: 8, height: 10 },
+].map(object => ({
+  ...object,
+  clue: clues.find(clue => clue.clueId === object.id),
+}))
 
-  // 检查线索是否已收集
-  const isCollected = (id) => inventory.some(item => item.id === id)
+export default function Room203({ onCollect, inventory, isTruth1Unlocked, unlockedHiddenIds }) {
+  const [activeObject, setActiveObject] = useState(null)
+  const inspector = useRef(null)
+  const closeButton = useRef(null)
+  const visibleObjects = objects.filter(({ clue }) =>
+    !clue.isHidden || isTruth1Unlocked || unlockedHiddenIds.includes(clue.clueId))
+  const isCollected = id => inventory.some(item => item.id === id)
+  const activeCollected = activeObject && isCollected(activeObject.id)
 
-  // 处理线索点击
-  const handleClueClick = (e, clueId, isCollectable) => {
-    e.stopPropagation()
-    
-    // 如果是不可收集线索，直接显示详情
-    if (!isCollectable) {
-      const clue = uncollectableClues.find(c => c.clueId === clueId)
-      if (clue) {
-        onShowDetail({
-          id: clue.clueId,
-          content: clue.clueDesc,
-          title: clue.clueName // 虽然Modal没显示Title，但为了数据完整性加上
-        })
-      }
-      return
-    }
-
-    // 如果已收集，点击显示详情（回顾）
-    if (isCollected(clueId)) {
-      const clue = room203Clues.find(c => c.clueId === clueId)
-      if (clue) {
-        onShowDetail({
-          id: clue.clueId,
-          content: clue.clueDesc,
-          title: clue.clueName
-        })
-      }
-      return
-    }
-    
-    // 二次点击直接收集
-    if (activeClueId === clueId) {
-      const clue = room203Clues.find(c => c.clueId === clueId)
-      if (clue) {
-        onCollect(clue)
-        setActiveClueId(null)
-      }
-      return
-    }
-    setActiveClueId(clueId)
-  }
-
-  // 处理【可收集】标签点击
-  const handleLabelClick = (e, clue) => {
-    e.stopPropagation()
-    onCollect(clue)
-    setActiveClueId(null)
-  }
-
-  // 点击背景关闭标签
-  const handleBgClick = () => {
-    setActiveClueId(null)
-  }
-
-  // Helper to determine label position style based on item position
-  // Default is right, but for items near right edge, move to left or bottom
-  const getLabelStyle = (clueId) => {
-     // For Room 203, items are mostly in cabinet (left) or middle. 
-     // Right zone items might need adjustment.
-     // Let's make all labels appear *above* or *center* to avoid edge clipping,
-     // or check specific IDs.
-     // Cabinet items (left zone): right side is fine.
-     // Middle/Right zone items: might need left side.
-     
-     // Current CSS .collect-label is left: 110%.
-     // We can override this inline.
-     
-     // 20305 (Record) is in right zone.
-     if (clueId === '20305') return { left: 'auto', right: '110%' } 
-     return {}
-  }
-
-  // Debug log for troubleshooting
-  // console.log('Room203 isTruth1Unlocked:', isTruth1Unlocked);
+  useLayoutEffect(() => {
+    if (activeObject) inspector.current.showModal()
+  }, [activeObject])
 
   return (
-    <div className="room-203-container" onClick={handleBgClick}>
-      {/* 返回按钮 */}
-      <button className="return-btn" onClick={onReturn}>
-        ← 返回旅馆
-      </button>
-
-      <div className="room-203-content">
-        {/* 左侧核心区：储物柜 */}
-        <div className="zone left-zone cabinet">
-          {/* 层板1：20301 旧报纸 */}
-          <div className="cabinet-layer layer-1">
-            <div 
-              className={`clue-item clue-newspaper ${isCollected('20301') ? 'collected' : ''}`}
-              onClick={(e) => handleClueClick(e, '20301', true)}
-            >
-              {!isCollected('20301') && (
-                <div className="flicker-dots">
-                  <span className="dot"></span><span className="dot"></span><span className="dot"></span>
-                </div>
-              )}
-              {activeClueId === '20301' && (
-                <div className="collect-label" onClick={(e) => handleLabelClick(e, room203Clues.find(c => c.clueId === '20301'))}>
-                  【可收集】
-                </div>
+    <>
+      <img className="room203-scene" src={storageArt} alt="" draggable="false" />
+      {visibleObjects.map(object => (
+        <RoomHotspot
+          key={object.id}
+          at={[object.x, object.y, object.width, object.height]}
+          label={`查验${object.label}`}
+          collected={isCollected(object.id)}
+          artwork={object.art && <img className="room203-object-art" src={object.art} alt="" draggable="false" />}
+          onClick={() => setActiveObject(object)}
+        />
+      ))}
+      <dialog
+        ref={inspector}
+        className="hotel-inspection room203-inspector"
+        aria-labelledby="room203-object-title"
+        onClose={() => setActiveObject(null)}
+        onClick={event => {
+          if (event.target === event.currentTarget) inspector.current.close()
+        }}
+      >
+        {activeObject && (
+          <article className="room203-evidence">
+            <header className="hotel-inspection-header">
+              <h2 id="room203-object-title">{activeObject.label}</h2>
+              <button ref={closeButton} type="button" aria-label="关闭查验" onClick={() => inspector.current.close()}>×</button>
+            </header>
+            <div className="room203-closeup">
+              <img
+                src={activeObject.art || storageArt}
+                alt=""
+                className={activeObject.art ? 'room203-closeup-object' : 'room203-closeup-crop'}
+                style={{
+                  '--subject-x': `${activeObject.x}%`,
+                  '--subject-y': `${activeObject.y}%`,
+                }}
+              />
+            </div>
+            <div className="room203-evidence-content">
+              <EvidenceVisual key={activeObject.id} id={activeObject.id} />
+              <p>{activeObject.clue.clueDesc}</p>
+              {activeObject.clue.isCollect && (
+                activeCollected ? <span className="room203-filed" role="status">已收录</span> : (
+                  <button
+                    type="button"
+                    className="room203-file"
+                    onClick={() => {
+                      onCollect(activeObject.clue)
+                      closeButton.current.focus()
+                    }}
+                  >收录线索</button>
+                )
               )}
             </div>
-          </div>
-
-          {/* 层板2：20302 灭火器 */}
-          <div className="cabinet-layer layer-2">
-            <div 
-              className={`clue-item clue-extinguisher ${isCollected('20302') ? 'collected' : ''}`}
-              onClick={(e) => handleClueClick(e, '20302', true)}
-            >
-              {!isCollected('20302') && (
-                <div className="flicker-dots">
-                  <span className="dot"></span><span className="dot"></span><span className="dot"></span>
-                </div>
-              )}
-              {activeClueId === '20302' && (
-                <div className="collect-label" onClick={(e) => handleLabelClick(e, room203Clues.find(c => c.clueId === '20302'))}>
-                  【可收集】
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 层板3：20303 房梁碎片 (隐藏线索) */}
-          <div className="cabinet-layer layer-3">
-            {(isTruth1Unlocked || (unlockedHiddenIds && unlockedHiddenIds.includes('20303'))) && (
-              <div 
-                className={`clue-item clue-beam ${isCollected('20303') ? 'collected' : ''}`}
-                onClick={(e) => handleClueClick(e, '20303', true)}
-              >
-                {!isCollected('20303') && (
-                  <div className="flicker-dots">
-                    <span className="dot"></span><span className="dot"></span><span className="dot"></span>
-                  </div>
-                )}
-                {activeClueId === '20303' && (
-                  <div 
-                    className="collect-label beam-label" 
-                    onClick={(e) => handleLabelClick(e, room203Clues.find(c => c.clueId === '20303'))}
-                  >
-                    【可收集】
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 中间背景区：杂物堆 + 20304 画笔 */}
-        <div className="zone middle-zone debris-pile">
-          <div className="debris-decoration box"></div>
-          <div className="debris-decoration rag"></div>
-          <div className="debris-decoration wood"></div>
-          
-          {/* 20304 画笔 (不可收集) */}
-          <div 
-            className="clue-item clue-brush"
-            onClick={(e) => handleClueClick(e, '20304', false)}
-          >
-            <div className="flicker-dots permanent">
-              <span className="dot"></span><span className="dot"></span><span className="dot"></span>
-            </div>
-          </div>
-        </div>
-
-        {/* 右侧背景区：墙面 + 暖气片 + 20305 住户记录 */}
-        <div className="zone right-zone wall-area">
-          <div className="radiator"></div>
-          
-          {/* 20305 住户记录碎片 (不可收集) */}
-          <div 
-            className="clue-item clue-record"
-            onClick={(e) => handleClueClick(e, '20305', false)}
-          >
-            <div className="flicker-dots permanent">
-              <span className="dot"></span><span className="dot"></span><span className="dot"></span>
-            </div>
-          </div>
-        </div>
-
-        {/* 全局装饰 */}
-        <div className="global-overlay cobwebs"></div>
-        <div className="global-overlay dust"></div>
-      </div>
-    </div>
+          </article>
+        )}
+      </dialog>
+    </>
   )
 }
-
-export default Room203

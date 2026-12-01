@@ -1,8 +1,22 @@
+import { gameStorage as localStorage } from '../../gameStorage'
 import React, { useState, useEffect } from 'react';
-import cluesData from '../../assets/clues.json';
+import cluesData from '../../assets/clues.json'
+import drawerOpenArt from '../../assets/interaction-drawer-open.png'
+import pillowOpenArt from '../../assets/interaction-pillow101-open.png'
+import monitorArt from '../../assets/closeup-surveillance-still-v2.png'
+import RoomHotspot, { CollectAction, SceneInspection } from './RoomHotspot';
 import './Room101.css';
 
-const Room101 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
+function ItemAction({ id, label, activeId, inspect, collect, close }) {
+  return (
+    <div className="hotel-item-row">
+      <button type="button" className="hotel-item-action drawer-object" onClick={(e) => inspect(e, id, true)}>{label}</button>
+      {activeId === id && <CollectAction onClose={close} clue={cluesData.room101.collectable.find(clue => clue.clueId === id)} onClick={(e) => collect(e, id)} />}
+    </div>
+  );
+}
+
+const Room101 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const [activeClueId, setActiveClueId] = useState(null);
   const [drawersOpen, setDrawersOpen] = useState({ 1: false, 2: false, 3: false, 4: false });
   const [pillowMoved, setPillowMoved] = useState(false);
@@ -78,6 +92,8 @@ const Room101 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
 
     // If uncollectable, show detail immediately
     if (!isCollectable) {
+      setDrawersOpen({ 1: false, 2: false, 3: false, 4: false });
+      setPillowMoved(false);
       onShowDetail({
         id: clue.clueId,
         content: clue.clueDesc,
@@ -88,6 +104,8 @@ const Room101 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
 
     // If already collected, show detail
     if (isCollected(clueId)) {
+      setDrawersOpen({ 1: false, 2: false, 3: false, 4: false });
+      setPillowMoved(false);
       onShowDetail({
         id: clue.clueId,
         content: clue.clueDesc,
@@ -105,7 +123,7 @@ const Room101 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
     const clue = findClue(clueId);
     if (clue) {
       onCollect(clue);
-      setActiveClueId(null);
+
     }
   };
 
@@ -114,188 +132,63 @@ const Room101 = ({ onReturn, onCollect, onShowDetail, inventory, unlockedHiddenI
   };
 
   return (
-    <div className="room101-container" onClick={handleBgClick}>
-      <button className="return-btn" onClick={onReturn}>
-        ← 返回旅馆
-      </button>
+    <div className="hotel-room-interactions" onClick={handleBgClick}>
+      {[61.4, 69, 76.6, 84.6].map((y, index) => {
+        const drawer = index + 1;
+        const name = ['第一层抽屉', '第二层抽屉', '第三层抽屉', '第四层抽屉'][index];
+        return (
+          <RoomHotspot
+            key={drawer}
+            at={[41, y, 16.3, 6.6]}
+            label={drawersOpen[drawer] ? `合上${name}` : name}
+            onClick={(e) => toggleDrawer(e, drawer)}
+          />
+        );
+      })}
+      {Object.values(drawersOpen).some(Boolean) && (
+        <SceneInspection title={['第一层抽屉', '第二层抽屉', '第三层抽屉', '第四层抽屉'][Object.values(drawersOpen).findIndex(Boolean)]} scene={{ detailSrc: drawerOpenArt, kind: 'drawer-inspection', alt: '拉开的旧木抽屉' }} onClose={() => { setDrawersOpen({ 1: false, 2: false, 3: false, 4: false }); setActiveClueId(null) }}>
+          {drawersOpen[1] && (
+            <ItemAction label="账本" id="10102" activeId={activeClueId} close={() => setActiveClueId(null)} inspect={handleClueClick} collect={handleCollect} />
+          )}
+          {drawersOpen[2] && (
+            <>
+              <ItemAction label="诊疗单" id="10106" activeId={activeClueId} close={() => setActiveClueId(null)} inspect={handleClueClick} collect={handleCollect} />
+              <button type="button" className="hotel-item-action drawer-object secondary-object" onClick={(e) => handleClueClick(e, '10109', false)}>户口本</button>
+            </>
+          )}
+          {drawersOpen[3] && (
+            <button type="button" className="hotel-item-action drawer-object" onClick={(e) => handleClueClick(e, '10111', false)}>住户记录</button>
+          )}
+          {drawersOpen[4] && <p>第四层是空的</p>}
+        </SceneInspection>
+      )}
 
-      {/* Left Zone: Desk */}
-      <div className="room101-zone-left">
-        <div className="room101-desk">
-            
-            {/* Drawers */}
-            <div className="room101-drawers">
-                {/* Drawer 1: Ledger */}
-                <div className={`room101-drawer ${drawersOpen[1] ? 'open' : ''}`} onClick={(e) => toggleDrawer(e, 1)}>
-                    <div className="room101-drawer-content">
-                         {/* 101 Ledger (10102) */}
-                         <div 
-                            className={`room101-clue room101-ledger no-flash ${isCollected('10102') ? 'collected' : 'collectable'}`}
-                            onClick={(e) => handleClueClick(e, '10102', true)}
-                            title="101账本"
-                         >
-                            {activeClueId === '10102' && (
-                                <div className="room101-collect-tag" onClick={(e) => handleCollect(e, '10102')}>
-                                    【可收集】
-                                </div>
-                            )}
-                         </div>
-                    </div>
-                </div>
+      <RoomHotspot at={[35.5, 48, 4.5, 4.4]} label={computerOn ? '关闭电脑' : '开启电脑'} onClick={toggleComputer}>
+        {activeClueId === '10107' && (
+          <CollectAction onClose={() => setActiveClueId(null)} clue={findClue('10107')} onClick={(e) => handleCollect(e, '10107')} />
+        )}
+      </RoomHotspot>
+      {computerOn && (
+        <RoomHotspot
+          at={[30.8, 39.8, 10.3, 12.2]}
+          label="监控片段"
+          onClick={(e) => handleClueClick(e, '10107', true)}
+          collected={isCollected('10107')}
+          artwork={<img className="room101-monitor-image" src={monitorArt} alt="" draggable="false" />}
+        />
+      )}
 
-                {/* Drawer 2: Locked Cabinet (contains Medical Sheet and Hukou) */}
-                <div className={`room101-drawer ${drawersOpen[2] ? 'open' : ''} ${!isCabinetUnlocked ? 'locked' : ''}`} onClick={(e) => toggleDrawer(e, 2)}>
-                    <div className="room101-drawer-content">
-                        {/* 101 Medical (10106) */}
-                        <div 
-                            className={`room101-clue room101-medical ${isCollected('10106') ? 'collected' : 'collectable'}`}
-                            onClick={(e) => handleClueClick(e, '10106', true)}
-                            title="101诊疗单"
-                         >
-                            {activeClueId === '10106' && (
-                                <div className="room101-collect-tag" onClick={(e) => handleCollect(e, '10106')}>
-                                    【可收集】
-                                </div>
-                            )}
-                         </div>
-                         {/* 101 Hukou (10109) - Uncollectable */}
-                         <div 
-                            className="room101-clue room101-hukou"
-                            style={{ top: '60px' }}
-                            onClick={(e) => handleClueClick(e, '10109', false)}
-                            title="101户口本"
-                         />
-                    </div>
-                </div>
-
-                {/* Drawer 3: Record (10111) - Bottom */}
-                <div className={`room101-drawer ${drawersOpen[3] ? 'open' : ''}`} onClick={(e) => toggleDrawer(e, 3)}>
-                    <div className="room101-drawer-content">
-                         {/* 101 Record (10111) - Uncollectable */}
-                         <div 
-                            className="room101-clue room101-record"
-                            onClick={(e) => handleClueClick(e, '10111', false)}
-                            title="101住户记录"
-                         />
-                    </div>
-                </div>
-
-                {/* Drawer 4: Empty or other items if needed */}
-                <div className={`room101-drawer ${drawersOpen[4] ? 'open' : ''}`} onClick={(e) => toggleDrawer(e, 4)}>
-                    <div className="room101-drawer-content">
-                    </div>
-                </div>
-            </div>
-
-            {/* Computer */}
-            <div className="room101-computer-area">
-                <div className={`room101-computer ${computerOn ? 'on' : ''}`}>
-                    <div className="room101-computer-body">
-                        <div className="room101-screen-bezel">
-                            <div className="room101-screen">
-                                {computerOn ? (
-                                    // 101 Monitor (10107)
-                                    <div 
-                                        className="room101-screen-content"
-                                        onClick={(e) => handleClueClick(e, '10107', true)}
-                                        title="101监控片段"
-                                    >
-                                        <div className="room101-monitor">
-                                            <div className="room101-monitor-header">
-                                                <span className="room101-rec-icon">● REC</span>
-                                                <span className="room101-timestamp">[00:14:23]</span>
-                                            </div>
-                                            <div className="room101-monitor-body">
-                                                CAM 04 - CORRIDOR
-                                            </div>
-                                            <div className="room101-monitor-footer">
-                                                (点击查看详情)
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="room101-screen-off"></div>
-                                )}
-                                <div className="room101-screen-glare"></div>
-                            </div>
-                        </div>
-                         <div className="room101-computer-controls">
-                             <div className="room101-brand">TRON-IX</div>
-                             <div 
-                                 className={`room101-power-btn ${computerOn ? 'on' : ''}`} 
-                                 onClick={toggleComputer}
-                                 title={computerOn ? "关闭电脑" : "开启电脑"}
-                             ></div>
-                         </div>
-                         {/* Monitor Collect Tag - Moved outside overflow:hidden screen */}
-                         {activeClueId === '10107' && !isCollected('10107') && (
-                            <div className="room101-collect-tag" onClick={(e) => handleCollect(e, '10107')}>
-                                【可收集】
-                            </div>
-                         )}
-                     </div>
-                    <div className="room101-computer-stand"></div>
-                </div>
-            </div>
-
-            {/* Box (Empty) */}
-            <div className="room101-box">
-            </div>
-
-        </div>
-      </div>
-
-      {/* Right Zone: Bed & Wall */}
-      <div className="room101-zone-right">
-        {/* Wall */}
-        <div className="room101-wall">
-            <div className="room101-wall-texture"></div>
-            {/* License (10110) - Uncollectable */}
-            <div 
-                className="room101-clue room101-license"
-                onClick={(e) => handleClueClick(e, '10110', false)}
-                title="101营业执照"
-            />
-            {/* Key Pos (Empty) */}
-            <div className="room101-keypos" title="钥匙保管处 (空)"></div>
-        </div>
-
-        {/* Bed */}
-        <div className="room101-bed">
-            <div className="room101-mattress"></div>
-            <div className={`room101-pillow ${pillowMoved ? 'moved' : ''}`} onClick={togglePillow}></div>
-            
-            {/* Diary 1 (10103) */}
-            <div 
-                className={`room101-clue room101-diary1 ${isCollected('10103') ? 'collected' : 'collectable'}`}
-                style={{ top: '30px', left: '30px', display: pillowMoved ? 'block' : 'none' }}
-                onClick={(e) => handleClueClick(e, '10103', true)}
-                title="101日记一"
-            >
-                {activeClueId === '10103' && (
-                    <div className="room101-collect-tag" onClick={(e) => handleCollect(e, '10103')}>
-                        【可收集】
-                    </div>
-                )}
-            </div>
-
-             {/* Diary 2 (10108) - Hidden, appears after unlock */}
-             {unlockedHiddenIds.includes('10108') && (
-                 <div 
-                    className={`room101-clue room101-diary1 ${isCollected('10108') ? 'collected' : 'collectable'}`}
-                    style={{ top: '35px', left: '40px', display: pillowMoved ? 'block' : 'none', transform: 'rotate(5deg)', background: '#fff' }}
-                    onClick={(e) => handleClueClick(e, '10108', true)}
-                    title="101日记二"
-                >
-                    {activeClueId === '10108' && (
-                        <div className="room101-collect-tag" onClick={(e) => handleCollect(e, '10108')}>
-                            【可收集】
-                        </div>
-                    )}
-                </div>
-             )}
-        </div>
-      </div>
+      <RoomHotspot at={[72.6, 31.2, 13.5, 15.4]} label="营业执照" onClick={(e) => handleClueClick(e, '10110', false)} />
+      <RoomHotspot at={[74.5, 58.2, 15.2, 9]} label={pillowMoved ? '放回枕头' : '翻看枕头'} onClick={togglePillow}>
+        {pillowMoved && (
+          <SceneInspection title="枕头下" scene={{ detailSrc: pillowOpenArt, kind: 'pillow-inspection', alt: '掀开的枕头下露出泛黄残页' }} onClose={() => { setPillowMoved(false); setActiveClueId(null) }}>
+            <ItemAction label="日记一" id="10103" activeId={activeClueId} close={() => setActiveClueId(null)} inspect={handleClueClick} collect={handleCollect} />
+            {unlockedHiddenIds.includes('10108') && (
+              <ItemAction label="日记二" id="10108" activeId={activeClueId} close={() => setActiveClueId(null)} inspect={handleClueClick} collect={handleCollect} />
+            )}
+          </SceneInspection>
+        )}
+      </RoomHotspot>
 
       {/* Cabinet Lock Modal */}
       {showCabinetLock && (

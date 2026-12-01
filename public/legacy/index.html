@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>归宁旅馆 · 旧版</title>
+    <script>
+      // The released game uses its original save keys. Clear only this game's
+      // keys so its reset cannot erase the new version's independent save.
+      const legacyKeys = new Set([
+        'gameStatus', 'inventory', 'isJiangXiaoliTruth1Unlocked', 'unlockedHiddenIds',
+        'visitedRooms', 'hasTriggeredFiveCorpses', 'hasTriggeredDialogue1_5',
+        'canTriggerDialogue1_5', 'canTriggerDialogue3', 'showFinalChoiceModal',
+        'chatHistory', 'unlockedRooms', 'truth1CompletedNames', 'truth2CompletedNames',
+        'hasTriggeredTruthAll', 'hasTriggeredTruth2All', 'deathMessageCount',
+        'showHiddenOptions', 'triggeredHiddenChoices', 'room101CabinetUnlocked',
+        'room102PuzzleCompleted', 'room103PhoneUnlocked', 'room201MirrorWiped',
+        'room201PhoneUnlocked', 'room202PhoneUnlocked'
+      ]);
+      window.legacyGameStorage = {
+        getItem: key => localStorage.getItem(key),
+        setItem: (key, value) => localStorage.setItem(key, value),
+        clear: () => legacyKeys.forEach(key => localStorage.removeItem(key))
+      };
+    </script>
+    <script type="module" crossorigin src="./assets/index-FGR1_Hut.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BPjg6f7h.css" />
+  </head>
+  <body><div id="root"></div></body>
+</html>
