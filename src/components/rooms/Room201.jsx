@@ -92,9 +92,6 @@ const Room201 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
     }
   }
 
-  // 如果隐藏线索已解锁，且 20105 已收集，则可以收集 20106
-  const canCollect20106 = isHiddenUnlocked('20106') && isCollected('20105') && !isCollected('20106')
-
   return (
     <div className="hotel-room-interactions" onClick={handleBgClick}>
       <Mirror

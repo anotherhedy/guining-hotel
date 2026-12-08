@@ -62,14 +62,22 @@ dialog.hotel-inspection::backdrop {
 @keyframes inspectFadeZoom { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: scale(1); } }
 .inspection-object-actions { position: absolute; inset: 0; pointer-events: none; }
 .drawer-object {
-  pointer-events: auto; position: absolute; left: 42%; top: 42%; transform: translateX(-50%);
-  padding: 24px 30px; font-size: 13px; letter-spacing: 1px; color: #1c1410;
-  background: linear-gradient(135deg, #c8b99c 0%, #aa9674 100%);
-  border: 1px solid #4a1515; box-shadow: 0 4px 12px rgba(0,0,0,.85), inset 0 0 4px rgba(60,10,10,.4);
-  cursor: pointer; transition: background 180ms ease;
+  pointer-events: auto; position: absolute; left: 26%; top: 15%; width: 46%; height: 56%;
+  display: flex; align-items: flex-end; justify-content: center; padding: 0 0 12px;
+  font-size: 13px; letter-spacing: 1px; color: transparent;
+  background: transparent; border: none; border-radius: 0;
+  box-shadow: none; cursor: pointer; transition: color 160ms ease;
 }
-.drawer-object:hover { background: #dcd0b7; border-color: #8b1e1e; }
-.drawer-object.secondary-object { left: 70%; top: 46%; }
+.drawer-object:is(:hover, :focus-visible) {
+  color: #f6e4ea;
+  background: transparent;
+  border: none;
+  text-shadow: 0 2px 8px #000, 0 0 4px #000;
+}
+.drawer-object:focus-visible { outline: none; }
+.drawer-layer-2 .drawer-object { left: 18%; top: 26%; width: 33%; height: 42%; }
+.drawer-layer-2 .drawer-object.secondary-object { left: 53%; top: 30%; width: 28%; height: 39%; }
+.drawer-layer-3 .drawer-object { left: 19%; top: 20%; width: 61%; height: 49%; }
 .pillow-object-action, .pillow-inspection .drawer-object {
   pointer-events: auto; position: absolute; left: 35%; top: 45%; width: 40%; height: 45%;
   transform: none; padding: 0; background: transparent; box-shadow: none; border: none; cursor: pointer; color: transparent;
@@ -77,6 +85,8 @@ dialog.hotel-inspection::backdrop {
 .pillow-object-action:is(:hover,:focus-visible), .pillow-inspection .drawer-object:is(:hover,:focus-visible) { color: #eee9e9; background: transparent; text-shadow: 0 2px 5px #000; }
 .pillow-object-action:focus-visible, .pillow-inspection .drawer-object:focus-visible { outline: 1px dashed rgba(180,40,40,.4); }
 .pillow-inspection .hotel-item-row + .hotel-item-row .drawer-object { left: 55%; top: 50%; width: 25%; }
+.pillow-two-diaries .hotel-item-row:first-child .drawer-object { left: 28%; top: 50%; width: 32%; height: 28%; }
+.pillow-two-diaries .hotel-item-row + .hotel-item-row .drawer-object { left: 61%; top: 46%; width: 28%; height: 28%; }
 .inspection-object-actions > p { position: absolute; bottom: 3%; width: 100%; text-align: center; color: #eee9e9; }
 .inspection-object-actions dialog { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .inspection-state-image { animation: none !important; } }

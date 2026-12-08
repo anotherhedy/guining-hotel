@@ -1,5 +1,41 @@
 # 交互素材与设计来源
 
+## 2026-12-08（续）：103 松节油整图、101 枕下双日记与 202 感谢卡片近景
+
+逐张目视核验通过并转为高质量 WebP（保留原 PNG）后接入：
+
+| 线索/状态 | 文件 | 核验结论 |
+| --- | --- | --- |
+| 103 松节油解锁场景 | `src/assets/room103-turpentine.webp`（238KB） | 全房间与 `room103.webp` 像素级一致，调色盘与手机之间自然摆上同款旧玻璃松节油瓶与油彩抹布；已移除原 CSS 扁平色块图标。 |
+| 101 枕下双日记 | `src/assets/interaction-pillow101-two-diaries.webp`（206KB） | 与 `interaction-pillow101-open.webp` 一致，枕头下清晰露出左右分开的两张泛黄撕边日记残片，无可读假字；双日记热区已对齐。 |
+| `20201` 大额现金 | `src/assets/closeup-cash-202.webp` | 与 `closeup-thankyou-card-202.webp` 像素级一致，仅移除了感谢卡与圆珠笔，完整露出包内成捆现金。 |
+| `20204` 大额现金二 / 感谢卡 | `src/assets/closeup-thankyou-card-202.webp`（235KB） | 打开的旧深棕皮手提包与 `room202.webp` 一致，包内成捆百元现金上方斜放未写完的米白感谢卡与圆珠笔，笔迹模糊无乱码。 |
+
+## 2026-12-08：101 房间三层抽屉实物图补齐
+
+以现有空抽屉图 `interaction-drawer-open.webp` 为参考外部生图，逐张目视核验通过并转为高质量 WebP（保留原 PNG）后接入 `Room101.jsx`，并将 `.drawer-object` 改为精准覆盖对应实物的透明悬停热区：
+
+| 抽屉 | 文件 | 核验结论 |
+| --- | --- | --- |
+| 第一层（账本） | `src/assets/interaction-drawer-1-ledger.webp`（208KB） | 木抽屉、磨损漆面、黄铜弯把手与参考图高度一致；内放旧线装账本与圆珠笔，无可读假字。 |
+| 第二层（诊疗单 + 户口本） | `src/assets/interaction-drawer-2-medical-hukou.webp`（196KB） | 左为折痕泛黄诊疗单（淡红十字印章，表格线模糊无字），右为暗酱红旧户口本，左右清晰分离。 |
+| 第三层（住户记录） | `src/assets/interaction-drawer-3-guestbook.webp`（211KB） | 翻开的旧住户登记簿，装订线右侧可见清晰撕页残边，呼应“事发当晚记录丢失”，无可读乱码。 |
+
+## 2026-12-05：高权重线索独立近景补齐（第一批 6 张）
+
+用户依据原房间参考图外部生图，经逐张目视核验家具结构、材质、摆件与剧情约束（无多余可读品牌字、无血迹/烧毁/手部）后接入 `EvidenceVisual.jsx` 与 `Room203.jsx`：
+
+| 线索 | 文件 | 对照原图 | 核验结论 |
+| --- | --- | --- | --- |
+| `20302` 灭火器 | `src/assets/closeup-extinguisher-203.png` | `room203-storage.webp` | 货架、绿铁箱、锈铁罐、旧红筒身与黑胶管一致；插销与铅封完好无使用痕迹。 |
+| `20304` 画笔 | `src/assets/closeup-brush-203.png` | `room203-storage.webp` | 红条纹粗麻布、木板箱与后景扫把铁桶一致；沾油彩旧画刷笔身仅见单字“青”。 |
+| `10302` 旅馆油画 | `src/assets/closeup-painting-103.png` | `room103.webp` | 与墙中央两层老木旅馆油画、木框及灰绿墙面高度一致；右下角克制落款“青”。 |
+| `10303` 松节油 | `src/assets/closeup-turpentine-103.png` | `room103.webp` | 与青花笔筒、油彩木桌、调色盘一致；半瓶拧松瓶盖、湿痕与空白做旧标签无字。 |
+| `20102` 安眠药 | `src/assets/closeup-sleeping-pills-201.png` | `room201.webp` | 与床尾木柱、棕色床毯及木地板一致；琥珀药瓶打翻、白盖在旁、余药不多、无字标签。 |
+| `20203` 烟蒂与打火机 | `src/assets/closeup-cigarettes-lighter-202.png` | `room202.webp` | 与靠窗木桌、雨夜窗景、厚玻璃烟灰缸及金属翻盖打火机一致；未熄灭烟蒂微弱火星与细烟，无明火。 |
+
+验证：`npm.cmd run build`、`node scripts/verify-interaction-render.mjs`、`node scripts/verify-prop-interactions.mjs` 及改动组件 ESLint 均通过（退出码 0）；真实浏览器视觉验收仍待完成。
+
 ## 当前轮次：真实手机与钱包交互
 
 按用户最新指示，本轮由 Codex 设计实施，没有调用 Gemini。保留原线索数据、密码、收录时机和结局条件。手机时钟已恢复玩家当前本地时间。

@@ -4,7 +4,7 @@
   display: grid;
   place-items: center;
   padding: 28px;
-  background: linear-gradient(#08050bd0, #14050bdd), url("./assets/hotel-two-floors-black-red-v2.png") center / cover;
+  background: linear-gradient(#08050bd0, #14050bdd), url("./assets/hotel-two-floors-black-red-v2.webp") center / cover;
   color: #ede6e9;
   font-family: "Microsoft YaHei", sans-serif;
 }

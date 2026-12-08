@@ -68,6 +68,13 @@
   top: calc(50% - var(--subject-y) * 2.8);
 }
 
+.room203-closeup-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .room203-closeup-object {
   display: block;
   width: 83%;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import cluesData from '../../assets/clues.json'
-import pillowOpenArt from '../../assets/interaction-pillow202-open.png'
+import pillowOpenArt from '../../assets/interaction-pillow202-open.webp'
 import RoomHotspot, { CollectAction, SceneInspection } from './RoomHotspot'
 import Phone from '../Phone/Phone'
 

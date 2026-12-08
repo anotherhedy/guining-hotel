@@ -3,9 +3,15 @@ import React, { useState, useEffect } from 'react'
 import cluesData from '../../assets/clues.json'
 import RoomHotspot, { CollectAction } from './RoomHotspot'
 // ✅ 导入两张蜡笔画图片
-import drawing10203 from '../../assets/drawing-10203.png'
-import drawing10206 from '../../assets/drawing-10206.png'
+import drawing10203 from '../../assets/drawing-10203.webp'
+import drawing10206 from '../../assets/drawing-10206.webp'
 import './Room102.css'
+
+// ✅ 图片映射
+const DRAWING_IMAGES = {
+  '10203': drawing10203,
+  '10206': drawing10206
+}
 
 const Room102 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const collectable = cluesData.room102.collectable
@@ -26,7 +32,7 @@ const Room102 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
           '10203': !!parsed['10203'],
           '10206': !!parsed['10206']
         }
-      } catch (e) {
+      } catch {
         return {
           '10203': false,
           '10206': false
@@ -38,12 +44,6 @@ const Room102 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
       '10206': false
     }
   })
-  
-  // ✅ 图片映射
-  const DRAWING_IMAGES = {
-    '10203': drawing10203,
-    '10206': drawing10206
-  }
   
   const isCollected = (id) => inventory.some(item => item.id === id)
   const isVisible = (clue) => !clue.isHidden || unlockedHiddenIds.includes(clue.clueId)

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { drawPoint, drawLine } from '../../vendor/scratchPainter'
 import RoomHotspot from './RoomHotspot'
-import bloodArt from '../../assets/closeup-mirror-blood.png'
+import bloodArt from '../../assets/closeup-mirror-blood.webp'
 
 export default function Mirror({ revealed, collected, onReveal, onCollect }) {
   const dialog = useRef(null)

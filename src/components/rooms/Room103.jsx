@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import cluesData from '../../assets/clues.json'
 import RoomHotspot, { CollectAction } from './RoomHotspot'
 import Phone from '../../components/Phone/Phone'  // ✅ 新增：导入 Phone 组件
+import room103TurpentineArt from '../../assets/room103-turpentine.webp'
 
 const Room103 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const [activeClueId, setActiveClueId] = useState(null)
@@ -9,13 +10,12 @@ const Room103 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
   const [paintingFlipped, setPaintingFlipped] = useState(false)
   
   const room103Clues = cluesData.room103.collectable
-  const uncollectableClues = cluesData.room103.uncollectable
   
   const isCollected = (id) => inventory.some(item => item.id === id)
   const isHiddenUnlocked = (id) => unlockedHiddenIds.includes(id)
   
   // 处理线索点击
-  const handleClueClick = (e, clueId, isCollectable = true) => {
+  const handleClueClick = (e, clueId) => {
     e.stopPropagation()
     const clue = room103Clues.find(c => c.clueId === clueId)
     
@@ -105,17 +105,19 @@ const Room103 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
     showHiddenApps: false
   }
   
-  // 获取不可收集线索内容（备用）
-  const getUncollectableContent = (id) => {
-    const clue = uncollectableClues.find(c => c.clueId === id)
-    return clue ? clue.clueDesc : ''
-  }
-  
   // 获取线索对象
   const getClue = (id) => room103Clues.find(c => c.clueId === id)
   
   return (
     <div className="hotel-room-interactions" onClick={handleBgClick}>
+      {isHiddenUnlocked('10303') && (
+        <img
+          src={room103TurpentineArt}
+          alt=""
+          draggable="false"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', borderRadius: 'inherit', pointerEvents: 'none' }}
+        />
+      )}
       <RoomHotspot
         at={[17.2, 42.8, 30, 42]}
         label="窗户与房门"
@@ -142,10 +144,9 @@ const Room103 = ({ onCollect, onShowDetail, inventory, unlockedHiddenIds }) => {
       <RoomHotspot at={[62.5, 60.7, 6.8, 5.5]} label="手机" onClick={handlePhoneClick} />
       {isHiddenUnlocked('10303') && (
         <RoomHotspot
-          at={[56, 58.7, 6, 9]}
+          at={[56.5, 57, 7, 13]}
           label="松节油"
           collected={isCollected('10303')}
-          artwork={<span className="room103-solvent-art" aria-hidden="true" />}
           onClick={(e) => handleClueClick(e, '10303', true)}
         >
           {activeClueId === '10303' && (

@@ -12,52 +12,40 @@ import './GeminiInteraction.css'
 import './EvidenceVisual.css'
 import './FirstBatchGemini.css'
 import './EvidencePaper.css'
-import hotelArt from './assets/hotel-two-floors-black-red-v2.png'
+import hotelArt from './assets/hotel-two-floors-black-red-v2.webp'
 
 // Typewriter Component moved outside to prevent unmounting/remounting on every App render
 const TypewriterText = ({ text, delay = 50, startDelay = 0, onComplete, forceComplete = false }) => {
-  const [displayedText, setDisplayedText] = useState(forceComplete ? text : '')
+  const [prevText, setPrevText] = useState(text)
   const [currentIndex, setCurrentIndex] = useState(forceComplete ? text.length : 0)
   const [isReady, setIsReady] = useState(forceComplete)
 
-  // 监听 forceComplete 变化，确保文字立即显示且不被后续逻辑清空
-  useEffect(() => {
-    if (forceComplete) {
-      setDisplayedText(text)
-      setCurrentIndex(text.length)
-      setIsReady(true)
-    }
-  }, [forceComplete, text])
+  if (prevText !== text) {
+    setPrevText(text)
+    setCurrentIndex(forceComplete ? text.length : 0)
+    setIsReady(forceComplete)
+  }
 
-  // 只有在非强制完成且 text 真正变化时才重置
   useEffect(() => {
-    if (!forceComplete) {
-      setDisplayedText('')
-      setCurrentIndex(0)
-      setIsReady(false)
-      
+    if (forceComplete) return
+    if (!isReady) {
       const startTimeout = setTimeout(() => {
         setIsReady(true)
       }, startDelay)
       return () => clearTimeout(startTimeout)
     }
-  }, [text, startDelay]) // 注意这里去掉了 forceComplete，防止触发时闪烁
-
-  useEffect(() => {
-    if (forceComplete) return
-
-    if (isReady && currentIndex < text.length) {
+    if (currentIndex < text.length) {
       const timeout = setTimeout(() => {
-        setDisplayedText(text.substring(0, currentIndex + 1))
         setCurrentIndex(prev => prev + 1)
       }, delay)
       return () => clearTimeout(timeout)
-    } else if (isReady && currentIndex === text.length && onComplete) {
+    }
+    if (currentIndex === text.length && onComplete) {
       onComplete()
     }
-  }, [isReady, currentIndex, delay, text, onComplete, forceComplete])
+  }, [isReady, currentIndex, delay, startDelay, text, onComplete, forceComplete])
 
-  return <span>{displayedText}</span>
+  return <span>{forceComplete ? text : text.substring(0, currentIndex)}</span>
 }
 
 function App() {
@@ -75,7 +63,6 @@ function App() {
   const [isDeathDialogOpen, setIsDeathDialogOpen] = useState(false)
   
   // State for Clue Collection
-  const [clueCollected, setClueCollected] = useState(false)
   const [inventory, setInventory] = useState(() => JSON.parse(localStorage.getItem('inventory')) || [])
   const [notification, setNotification] = useState(null)
   const [selectedClue, setSelectedClue] = useState(null)
@@ -117,9 +104,46 @@ function App() {
   const roomStatus = ['此房间无尸体', '此房间有一具男性尸体', '此房间有一具女性尸体'][roomCorpseMap[currentRoomId]]
   const inRoom = gameStatus === 'room'
 
+  const [synthesisErrorPulse, setSynthesisErrorPulse] = useState(false)
+  const [synthesisError, setSynthesisError] = useState('')
+  const [verifyError, setVerifyError] = useState('')
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const [sceneFading, setSceneFading] = useState(false)
+  const [deathTeaser, setDeathTeaser] = useState('')
+  const teaserTimerRef = useRef(null)
+  const sceneTimerRef = useRef(null)
+
+  const transitionScene = (applyChange) => {
+    if (sceneTimerRef.current) clearTimeout(sceneTimerRef.current)
+    setSceneFading(true)
+    sceneTimerRef.current = setTimeout(() => {
+      applyChange()
+      setSceneFading(false)
+      sceneTimerRef.current = null
+    }, 150)
+  }
+
+  const showDeathTeaser = (text = '死神似乎有话要说…') => {
+    if (teaserTimerRef.current) clearTimeout(teaserTimerRef.current)
+    setDeathTeaser(text)
+    teaserTimerRef.current = setTimeout(() => {
+      setDeathTeaser('')
+      teaserTimerRef.current = null
+    }, 3600)
+  }
+
+  const triggerSynthesisError = (message) => {
+    setSynthesisError(message)
+    setSynthesisErrorPulse(false)
+    requestAnimationFrame(() => setSynthesisErrorPulse(true))
+    setTimeout(() => setSynthesisErrorPulse(false), 450)
+  }
+
   const returnToHotel = () => {
-    setGameStatus('hotel')
-    setCurrentRoomId(null)
+    transitionScene(() => {
+      setGameStatus('hotel')
+      setCurrentRoomId(null)
+    })
   }
 
   useEffect(() => {
@@ -128,8 +152,10 @@ function App() {
       setSelectedClue(null)
       setIsEditingTag(false)
       setSelectedRoom(null)
+      setVerifyError('')
       setIsDeathDialogOpen(false)
       setShowGameTips(false)
+      setShowResetConfirm(false)
     }
     window.addEventListener('keydown', closeOverlay)
     return () => window.removeEventListener('keydown', closeOverlay)
@@ -152,8 +178,22 @@ function App() {
     }
   ])
 
-  const [displayedMessages, setDisplayedMessages] = useState([])
-  const [hasUnread, setHasUnread] = useState(true)
+  const [displayedMessages, setDisplayedMessages] = useState(() => {
+    const savedCount = localStorage.getItem('displayedMessageCount')
+    if (savedCount !== null) {
+      const count = Math.max(0, Math.min(chatHistory.length, Number.parseInt(savedCount, 10) || 0))
+      return chatHistory.slice(0, count)
+    }
+    return localStorage.getItem('chatHistory') ? chatHistory : []
+  })
+  const [hasUnread, setHasUnread] = useState(() => {
+    const savedCount = localStorage.getItem('displayedMessageCount')
+    if (savedCount !== null) {
+      const count = Number.parseInt(savedCount, 10) || 0
+      return count < chatHistory.length || canTriggerDialogue1_5 || canTriggerDialogue3
+    }
+    return !localStorage.getItem('chatHistory') || canTriggerDialogue1_5 || canTriggerDialogue3
+  })
   const [inputValue, setInputValue] = useState('')
   const messagesEndRef = useRef(null)
   const deathScroll = useRef(0)
@@ -174,6 +214,7 @@ function App() {
     localStorage.setItem('canTriggerDialogue3', JSON.stringify(canTriggerDialogue3))
     localStorage.setItem('showFinalChoiceModal', JSON.stringify(showFinalChoiceModal))
     localStorage.setItem('chatHistory', JSON.stringify(chatHistory))
+    localStorage.setItem('displayedMessageCount', String(displayedMessages.length))
     localStorage.setItem('unlockedRooms', JSON.stringify(unlockedRooms))
     localStorage.setItem('truth1CompletedNames', JSON.stringify(truth1CompletedNames))
     localStorage.setItem('truth2CompletedNames', JSON.stringify(truth2CompletedNames))
@@ -182,7 +223,7 @@ function App() {
     localStorage.setItem('deathMessageCount', JSON.stringify(deathMessageCount))
     localStorage.setItem('showHiddenOptions', JSON.stringify(showHiddenOptions))
     localStorage.setItem('triggeredHiddenChoices', JSON.stringify(triggeredHiddenChoices))
-  }, [gameStatus, inventory, isJiangXiaoliTruth1Unlocked, unlockedHiddenIds, visitedRooms, hasTriggeredFiveCorpses, hasTriggeredDialogue1_5, canTriggerDialogue1_5, canTriggerDialogue3, showFinalChoiceModal, chatHistory, unlockedRooms, truth1CompletedNames, truth2CompletedNames, hasTriggeredTruthAll, hasTriggeredTruth2All, deathMessageCount, showHiddenOptions, triggeredHiddenChoices])
+  }, [gameStatus, inventory, isJiangXiaoliTruth1Unlocked, unlockedHiddenIds, visitedRooms, hasTriggeredFiveCorpses, hasTriggeredDialogue1_5, canTriggerDialogue1_5, canTriggerDialogue3, showFinalChoiceModal, chatHistory, displayedMessages.length, unlockedRooms, truth1CompletedNames, truth2CompletedNames, hasTriggeredTruthAll, hasTriggeredTruth2All, deathMessageCount, showHiddenOptions, triggeredHiddenChoices])
 
   const clearSave = () => {
     localStorage.clear()
@@ -219,12 +260,14 @@ function App() {
     const newSlots = [...synthesisSlots]
     newSlots[index] = item
     setSynthesisSlots(newSlots)
+    setSynthesisError('')
   }
   
   const handleRemoveFromSlot = (index) => {
     const newSlots = [...synthesisSlots]
     newSlots[index] = null
     setSynthesisSlots(newSlots)
+    setSynthesisError('')
   }
   
   // Room ownership mapping
@@ -238,7 +281,6 @@ function App() {
   
   // Truth synthesis mapping
   const truthClueMap = cluesData.truthClueMap
-  const roomUserMap = cluesData.roomUserMap
   
   // State for Death Dialog Chat
   
@@ -246,7 +288,10 @@ function App() {
   
 
   // Dragging State for Death Icon and Dialog
-  const [iconPos, setIconPos] = useState({ x: 20, y: window.innerHeight - 80 })
+  const [iconPos, setIconPos] = useState(() => ({
+    x: Math.max(20, window.innerWidth - 88),
+    y: Math.max(80, window.innerHeight - 130)
+  }))
   const [isDragging, setIsDragging] = useState(false)
   const dragOffset = useRef({ x: 0, y: 0 })
   const hasMoved = useRef(false)
@@ -290,12 +335,18 @@ function App() {
     }
   }, [isDragging])
   
-  // Handle message revealing effect
+  // Handle message revealing effect (comfortable reading pace)
   useEffect(() => {
     if (isDeathDialogOpen) {
-      setHasUnread(false)
       if (displayedMessages.length >= chatHistory.length) return
-      
+      const nextMsg = chatHistory[displayedMessages.length]
+      const prevMsg = displayedMessages[displayedMessages.length - 1]
+      const delayMs = nextMsg?.type === 'divider'
+        ? 350
+        : !prevMsg
+          ? 750
+          : Math.min(2600, Math.max(1300, 1050 + (prevMsg.text?.length || 0) * 48))
+
       const timer = setTimeout(() => {
         setDisplayedMessages(prev => {
           if (prev.length < chatHistory.length) {
@@ -303,11 +354,23 @@ function App() {
           }
           return prev
         })
-      }, 800)
-      
+      }, delayMs)
+
       return () => clearTimeout(timer)
     }
-  }, [isDeathDialogOpen, chatHistory, displayedMessages.length])
+  }, [isDeathDialogOpen, chatHistory, displayedMessages])
+
+  const revealNextDeathMessage = () => {
+    if (displayedMessages.length >= chatHistory.length) return
+    setDisplayedMessages(prev => {
+      if (prev.length >= chatHistory.length) return prev
+      const next = chatHistory[prev.length]
+      if (next?.type === 'divider' && prev.length + 1 < chatHistory.length) {
+        return [...prev, next, chatHistory[prev.length + 1]]
+      }
+      return [...prev, next]
+    })
+  }
   
   // Auto-scroll to bottom
   useEffect(() => {
@@ -358,6 +421,7 @@ function App() {
       if (!hasTriggeredDialogue1_5 && !canTriggerDialogue1_5 && hasDuiBuQi && hasCheHuo && !alreadyInChat) {
         setCanTriggerDialogue1_5(true);
         setHasUnread(true);
+        showDeathTeaser('死神对话出现新选项…');
       }
       
       return newInventory;
@@ -376,10 +440,6 @@ function App() {
   const handleCollectClue = (clueTextId) => {
     const normalized = normalizeClueId(clueTextId)
     if (inventory.some(item => item.id === normalized)) return
-    
-    if (normalized === 'XS001') {
-      setClueCollected(true)
-    }
     
     const titleMap = { 'XS001': '死神 - 大火', 'XS002': '死神 - 亡者复仇' }
     const contentMap = {
@@ -418,6 +478,7 @@ function App() {
     
     setChatHistory(prevChat => {
       let nextId = prevChat.length + 1;
+      const divider = { id: nextId++, sender: 'system', type: 'divider', text: '新的疑点' };
       const appended = dialogLines.map(line => ({
         id: nextId++,
         sender: line.sender,
@@ -425,7 +486,7 @@ function App() {
         type: line.type,
         clueId: line.clueId
       }));
-      return [...prevChat, ...appended];
+      return [...prevChat, divider, ...appended];
     });
   };
 
@@ -446,13 +507,14 @@ function App() {
 
     setChatHistory(prev => {
       let nextId = prev.length + 1
+      const divider = { id: nextId++, sender: 'system', type: 'divider', text: '双面真相' }
       const appended = dialogLines.map(line => ({
         id: nextId++,
         sender: line.sender === 'death' ? 'death' : 'user',
         text: line.text,
         type: line.type
       }))
-      return [...prev, ...appended]
+      return [...prev, divider, ...appended]
     })
   };
 
@@ -542,9 +604,7 @@ function App() {
   
   const handleRoomClick = (room) => {
     if (unlockedRooms.includes(room)) {
-      setNotification(`进入房间 ${room}...`)
-      setTimeout(() => {
-        setNotification(null)
+      transitionScene(() => {
         setGameStatus('room')
         setCurrentRoomId(room)
         
@@ -564,28 +624,31 @@ function App() {
             
             setChatHistory(prev => {
               let nextId = prev.length + 1
+              const divider = { id: nextId++, sender: 'system', type: 'divider', text: '新的发现' }
               const appended = dialogLines.map(line => ({
                 id: nextId++,
                 sender: line.sender === 'death' ? 'death' : 'user',
                 text: line.text,
                 type: line.type
               }))
-              return [...prev, ...appended]
+              return [...prev, divider, ...appended]
             })
             setHasUnread(true)
             setHasTriggeredFiveCorpses(true)
+            showDeathTeaser('死神发来了新消息…')
           }
         }
-      }, 500)
+      })
     } else {
       setSelectedRoom(room)
       setVerificationName('')
+      setVerifyError('')
     }
   }
   
   const handleVerifyConfirm = () => {
     if (!verificationName.trim()) {
-      alert('请输入姓名')
+      setVerifyError('请输入该房间住户的姓名')
       return
     }
     const correctName = roomOwners[selectedRoom]
@@ -594,8 +657,9 @@ function App() {
       setNotification(`验证成功！房间 ${selectedRoom} 已解锁`)
       setTimeout(() => setNotification(null), 2000)
       setSelectedRoom(null)
+      setVerifyError('')
     } else {
-      alert('姓名验证失败，请重试')
+      setVerifyError('姓名与该房间住户不符，请重试')
     }
   }
   
@@ -617,27 +681,28 @@ function App() {
   const handleSynthesize = () => {
     const name = synthesisName.trim()
     if (!name) {
-      alert('请输入人物姓名')
+      triggerSynthesisError('请先输入人物姓名')
       return
     }
     const config = truthClueMap[name]
     if (!config) {
-      alert('姓名不正确或未收集足够线索')
+      triggerSynthesisError('姓名不正确或暂无对应真相')
       return
     }
     const slotIds = synthesisSlots.map(s => s && normalizeClueId(s.id)).filter(Boolean)
     if (slotIds.length !== 3) {
-      alert('需放入 3 条线索')
+      triggerSynthesisError('请向合成栏拖入 3 条线索')
       return
     }
     const isTruth1 = arraysEqualAsSet(slotIds, config.truth1)
     const isTruth2 = arraysEqualAsSet(slotIds, config.truth2)
     
     if (!isTruth1 && !isTruth2) {
-      alert('合成失败')
+      triggerSynthesisError('线索组合与该人物的真相不匹配')
       return
     }
     
+    setSynthesisError('')
     const title = isTruth1 ? `【${name}-死亡真相】` : `【${name}-死亡真相 2】`
     const storyConfig = truthStories[name]
     const content = storyConfig
@@ -679,40 +744,46 @@ function App() {
     if (hasTriggeredTruthAll) return
     const allNames = Object.keys(truthClueMap)
     if (!allNames.every(n => truth1CompletedNames.includes(n))) return
-    
-    const allHiddenClues = Object.values(truthClueMap)
-      .map(cfg => cfg.hiddenClue)
-      .filter(Boolean)
-    
-    setUnlockedHiddenIds(prev => {
-      const s = new Set(prev)
-      allHiddenClues.forEach(id => s.add(id))
-      return Array.from(s)
-    })
-    setIsJiangXiaoliTruth1Unlocked(true)
-    
-    const dialogLines = [
-      { sender: 'user', text: '喂。', type: 'text' },
-      { sender: 'user', text: '我已经知道真相了。', type: 'text' },
-      { sender: 'death', text: '哦？怎样的真相？', type: 'text' },
-      { sender: 'user', text: '……非异人作恶，异人受苦报，自业自得果。', type: 'text' },
-      { sender: 'user', text: '做过的事，总是要还的。', type: 'text' },
-      { sender: 'death', text: '看来你挺有感触的。', type: 'text' },
-      { sender: 'death', text: '我刚刚又复原了一部分线索，你可以去看看有什么遗漏的地方。', type: 'text' }
-    ]
-    
-    setChatHistory(prev => {
-      let nextId = prev.length + 1
-      const appended = dialogLines.map(line => ({
-        id: nextId++,
-        sender: line.sender === 'death' ? 'death' : 'user',
-        text: line.text,
-        type: line.type
-      }))
-      return [...prev, ...appended]
-    })
-    setHasUnread(true)
-    setHasTriggeredTruthAll(true)
+
+    const timer = setTimeout(() => {
+      const allHiddenClues = Object.values(truthClueMap)
+        .map(cfg => cfg.hiddenClue)
+        .filter(Boolean)
+
+      setUnlockedHiddenIds(prev => {
+        const s = new Set(prev)
+        allHiddenClues.forEach(id => s.add(id))
+        return Array.from(s)
+      })
+      setIsJiangXiaoliTruth1Unlocked(true)
+
+      const dialogLines = [
+        { sender: 'user', text: '喂。', type: 'text' },
+        { sender: 'user', text: '我已经知道真相了。', type: 'text' },
+        { sender: 'death', text: '哦？怎样的真相？', type: 'text' },
+        { sender: 'user', text: '……非异人作恶，异人受苦报，自业自得果。', type: 'text' },
+        { sender: 'user', text: '做过的事，总是要还的。', type: 'text' },
+        { sender: 'death', text: '看来你挺有感触的。', type: 'text' },
+        { sender: 'death', text: '我刚刚又复原了一部分线索，你可以去看看有什么遗漏的地方。', type: 'text' }
+      ]
+
+      setChatHistory(prev => {
+        let nextId = prev.length + 1
+        const divider = { id: nextId++, sender: 'system', type: 'divider', text: '真相初现' }
+        const appended = dialogLines.map(line => ({
+          id: nextId++,
+          sender: line.sender === 'death' ? 'death' : 'user',
+          text: line.text,
+          type: line.type
+        }))
+        return [...prev, divider, ...appended]
+      })
+      setHasUnread(true)
+      setHasTriggeredTruthAll(true)
+      showDeathTeaser('死神似乎有新的话要说…')
+    }, 0)
+
+    return () => clearTimeout(timer)
   }, [truth1CompletedNames, hasTriggeredTruthAll, truthClueMap])
 
   useEffect(() => {
@@ -720,8 +791,13 @@ function App() {
     const allNames = Object.keys(truthClueMap)
     if (!allNames.every(n => truth2CompletedNames.includes(n))) return
 
-    setCanTriggerDialogue3(true)
-    setHasUnread(true)
+    const timer = setTimeout(() => {
+      setCanTriggerDialogue3(true)
+      setHasUnread(true)
+      showDeathTeaser('死神在等你给出答案…')
+    }, 0)
+
+    return () => clearTimeout(timer)
   }, [truth2CompletedNames, hasTriggeredTruth2All, canTriggerDialogue3, truthClueMap])
   
   const handleFinalChoice = (choice) => {
@@ -737,23 +813,20 @@ function App() {
 
   const rooms = ['101', '102', '103', '201', '202', '203']
   
-  // 辅助函数：生成灰烬粒子 (使用 memo 避免重渲染时位置跳变)
-  const ashParticles = useRef([])
-  if (ashParticles.current.length === 0) {
-    for (let i = 0; i < 30; i++) {
-      ashParticles.current.push({
-        id: i,
-        left: `${Math.random() * 100}%`,
-        width: `${Math.random() * 4 + 2}px`,
-        height: `${Math.random() * 4 + 2}px`,
-        duration: `${Math.random() * 5 + 5}s`,
-        delay: `${Math.random() * 5}s`
-      })
-    }
-  }
+  // 辅助函数：生成灰烬粒子 (使用惰性 state 避免重渲染时位置跳变)
+  const [ashParticles] = useState(() =>
+    Array.from({ length: 30 }, (_, i) => ({
+      id: i,
+      left: `${Math.random() * 100}%`,
+      width: `${Math.random() * 4 + 2}px`,
+      height: `${Math.random() * 4 + 2}px`,
+      duration: `${Math.random() * 5 + 5}s`,
+      delay: `${Math.random() * 5}s`
+    }))
+  )
 
   const renderAshParticles = () => {
-    return ashParticles.current.map(p => (
+    return ashParticles.map(p => (
       <div 
         key={p.id} 
         className="ash" 
@@ -865,8 +938,8 @@ function App() {
 
       {/* 游玩提示弹窗 - 移出 start-screen 容器，防止布局干扰 */}
       {showGameTips && (
-        <div className="modal-overlay tips-modal-overlay">
-          <div className="modal-content tips-modal-content">
+        <div className="modal-overlay tips-modal-overlay" onClick={() => setShowGameTips(false)}>
+          <div className="modal-content tips-modal-content" role="dialog" aria-modal="true" aria-label="游玩提示" onClick={e => e.stopPropagation()}>
             <h3 className="modal-title">游玩提示</h3>
             <div className="tips-list">
               <p>1.主要玩法是收集线索合成真相，每个真相需要 3 个线索碎片；</p>
@@ -950,7 +1023,7 @@ function App() {
                   Object.entries(getGroupedInventory()).map(([groupName, items]) => (
                     <div key={groupName} className="inventory-group">
                       <h3 className="inventory-group-title">{groupName}</h3>
-                      {items.map((item, index) => {
+                      {items.map((item) => {
                         // 判定线索状态
                         const normalizedId = normalizeClueId(item.id);
                         
@@ -981,11 +1054,14 @@ function App() {
                            if (isInCompletedT2) cardClass += " success-gray";
                          }
 
+                        const isInSlot = synthesisSlots.some(slot => slot && slot.id === item.id);
+
                         return (
                           <div
                             key={item.id}
                             className={cardClass}
                             data-dragging={draggedClueId === item.id}
+                            data-in-slot={isInSlot || undefined}
                             draggable="true"
                             onDragStart={(e) => handleDragStart(e, item)}
                             onDragEnd={() => {
@@ -1004,6 +1080,7 @@ function App() {
                           >
                             <div className="clue-title-row">
                               <span className="clue-main-title">{item.title}</span>
+                              {isInSlot && <span className="in-slot-tag">已放入</span>}
                               {showT1Label && <span className="t1-tag">t1</span>}
                               {item.customLabel && (
                                 <span className="custom-clue-label" title={item.customLabel}>
@@ -1022,6 +1099,7 @@ function App() {
           </div>
           
           {/* Center Content: Switch between Hotel Doors and Room */}
+          <div className={`hotel-stage-shell ${sceneFading ? 'is-fading' : ''}`}>
           {gameStatus === 'hotel' ? (
             <main className="hotel-hall">
               {/* Final Choice Prompt (Triggered by user click in death dialog) */}
@@ -1048,21 +1126,28 @@ function App() {
                   <img src={hotelArt} alt="" draggable="false" />
                   {rooms.map((room, index) => {
                     const unlocked = unlockedRooms.includes(room)
+                    const collectedIds = new Set(inventory.map(item => normalizeClueId(item.id)))
+                    const roomHiddenIds = unlockedHiddenIds.filter(id => id.startsWith(room))
+                    if (room === '203' && isJiangXiaoliTruth1Unlocked && !roomHiddenIds.includes('20303')) {
+                      roomHiddenIds.push('20303')
+                    }
+                    const hasNewHidden = unlocked && roomHiddenIds.some(id => !collectedIds.has(id))
                     return (
                       <button
                         type="button"
                         key={room}
                         className="hotel-room-door"
                         style={{ left: `${[23.3, 50.3, 77.3][index % 3]}%`, top: room.startsWith('2') ? '31%' : '66%' }}
-                        aria-label={`${room} ${unlocked ? '可进入' : '已上锁'}`}
+                        aria-label={`${room} ${unlocked ? (hasNewHidden ? '可进入，有新变化' : '可进入') : '已上锁'}`}
                         data-unlocked={unlocked}
+                        data-has-new={hasNewHidden || undefined}
                         onClick={() => handleRoomClick(room)}
                       />
                     )
                   })}
                 </nav>
               </div>
-              <button type="button" className="hotel-control hotel-reset" onClick={clearSave}>清除所有存档</button>
+              <button type="button" className="hotel-control hotel-reset" onClick={() => setShowResetConfirm(true)}>清除所有存档</button>
             </main>
           ) : (
             <RoomManager
@@ -1074,6 +1159,7 @@ function App() {
               unlockedHiddenIds={unlockedHiddenIds}
             />
           )}
+          </div>
           
           {/* Right Sidebar: Truth Synthesis */}
           <div
@@ -1097,20 +1183,24 @@ function App() {
                     }}
                   ></div>
                 </div>
+                <p className="truth-phase-hint">
+                  {hasTriggeredTruthAll ? '重审证物，寻找另一重解释' : '还原 6 位住户的死因'}
+                </p>
               </div>
 
-              <div className="synthesis-form">
+              <div className={`synthesis-form ${synthesisErrorPulse ? 'synthesis-error' : ''}`}>
                 <input
                   type="text"
                   className="name-input"
                   placeholder="请输入人物姓名"
                   value={synthesisName}
-                  onChange={(e) => setSynthesisName(e.target.value)}
+                  onChange={(e) => { setSynthesisName(e.target.value); setSynthesisError('') }}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSynthesize()}
                 />
                 
                 <div className="clue-drop-section">
                   <h3 className="section-subtitle">线索投入（需 3 个）</h3>
-                  <div className="clue-drop-container">
+                  <div className="clue-drop-container" data-dragging-clue={draggedClueId ? 'true' : undefined}>
                     {synthesisSlots.map((slot, index) => (
                       <div
                         key={index}
@@ -1140,31 +1230,44 @@ function App() {
                 </div>
                 
                 <button className="synthesize-btn" onClick={handleSynthesize}>合成真相</button>
+                {synthesisError && <p className="inline-field-error" role="status">{synthesisError}</p>}
               </div>
               
               {/* Truth Review Section */}
               {(truth1CompletedNames.length > 0 || truth2CompletedNames.length > 0) && (
                 <div className="truth-review-section">
-                  <h2 className="sidebar-title" style={{ marginTop: '2rem' }}>已还原真相</h2>
-                  <div className="truth-list">
-                    {truth1CompletedNames.map(name => (
-                      <button
-                        key={`${name}-1`}
-                        className="truth-review-btn"
-                        onClick={() => handleShowTruthReview(name, 1)}
-                      >
-                        {name} - 真相
-                      </button>
-                    ))}
-                    {truth2CompletedNames.map(name => (
-                      <button
-                        key={`${name}-2`}
-                        className="truth-review-btn"
-                        onClick={() => handleShowTruthReview(name, 2)}
-                      >
-                        {name} - 真相 2
-                      </button>
-                    ))}
+                  <h2 className="sidebar-title" style={{ marginTop: '1.6rem' }}>案件档案</h2>
+                  <div className="truth-dossier-list">
+                    {Object.keys(truthClueMap).map(name => {
+                      const hasT1 = truth1CompletedNames.includes(name)
+                      const hasT2 = truth2CompletedNames.includes(name)
+                      if (!hasT1 && !hasT2 && !hasTriggeredTruthAll) return null
+                      return (
+                        <div key={name} className="truth-dossier-row">
+                          <span className="truth-dossier-name">{name}</span>
+                          <div className="truth-dossier-badges">
+                            <button
+                              type="button"
+                              className={`truth-dossier-chip ${hasT1 ? 'done' : 'pending'}`}
+                              disabled={!hasT1}
+                              onClick={() => hasT1 && handleShowTruthReview(name, 1)}
+                            >
+                              {hasTriggeredTruthAll ? '真相 1' : '真相'}
+                            </button>
+                            {hasTriggeredTruthAll && (
+                              <button
+                                type="button"
+                                className={`truth-dossier-chip ${hasT2 ? 'done' : 'pending'}`}
+                                disabled={!hasT2}
+                                onClick={() => hasT2 && handleShowTruthReview(name, 2)}
+                              >
+                                真相 2
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               )}
@@ -1181,12 +1284,31 @@ function App() {
               position: 'fixed'
             }}
           >
+              {!isDeathDialogOpen && deathTeaser && (
+                <button
+                  type="button"
+                  className="death-teaser-bubble"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    setIsDeathDialogOpen(true)
+                    setHasUnread(false)
+                    setDeathTeaser('')
+                  }}
+                >
+                  {deathTeaser}
+                </button>
+              )}
               <div
                 className="death-icon"
                 onClick={() => {
                   // Only toggle if we haven't been dragging
                   if (!hasMoved.current) {
-                    setIsDeathDialogOpen(!isDeathDialogOpen)
+                    const nextOpen = !isDeathDialogOpen
+                    setIsDeathDialogOpen(nextOpen)
+                    if (nextOpen) {
+                      setHasUnread(false)
+                      setDeathTeaser('')
+                    }
                   }
                 }}
               >
@@ -1224,7 +1346,16 @@ function App() {
                   }}
                 >×</span>
               </div>
-              <div className="dialog-content chat-content" ref={deathViewport} onScroll={event => {
+              <div
+                className="dialog-content chat-content"
+                ref={deathViewport}
+                onClick={(e) => {
+                  if (e.target.closest('.collectible-text, .collected-text')) return
+                  if (displayedMessages.length < chatHistory.length) {
+                    revealNextDeathMessage()
+                  }
+                }}
+                onScroll={event => {
                 const node = event.currentTarget
                 deathScroll.current = node.scrollTop
                 const reading = node.scrollHeight - node.scrollTop - node.clientHeight > 48
@@ -1232,6 +1363,11 @@ function App() {
                 if (!reading) setSeenDeathMessages(displayedMessages.length)
               }}>
                 {displayedMessages.map((msg) => (
+                  msg.type === 'divider' ? (
+                    <div key={msg.id} className="chat-divider" role="separator">
+                      <span>{msg.text}</span>
+                    </div>
+                  ) : (
                   <div key={msg.id} className={`chat-message ${msg.sender}`}>
                     <div className="message-sender">{msg.sender === 'death' ? '死神' : '你'}</div>
                     <div className="message-bubble">
@@ -1251,12 +1387,13 @@ function App() {
                       )}
                     </div>
                   </div>
+                  )
                 ))}
                 {displayedMessages.length < chatHistory.length && chatHistory[displayedMessages.length].sender === 'death' && (
                   <div className="chat-message death thinking">
                     <div className="message-sender">死神</div>
                     <div className="message-bubble">
-                      ...
+                      <span className="thinking-dots" aria-label="对方正在输入"><i /><i /><i /></span>
                     </div>
                   </div>
                 )}
@@ -1331,19 +1468,22 @@ function App() {
           
           {/* Verification Modal */}
           {selectedRoom && (
-            <div className="modal-overlay" onClick={() => setSelectedRoom(null)}>
-              <div className="modal-content verification-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-overlay" onClick={() => { setSelectedRoom(null); setVerifyError('') }}>
+              <div className="modal-content verification-modal" role="dialog" aria-modal="true" aria-label={`身份验证 - ${selectedRoom}`} onClick={e => e.stopPropagation()}>
                 <h3 className="modal-title">身份验证 - {selectedRoom}</h3>
                 <input
                   type="text"
                   className="modal-input"
                   placeholder="请输入姓名"
                   value={verificationName}
-                  onChange={(e) => setVerificationName(e.target.value)}
+                  autoFocus
+                  onChange={(e) => { setVerificationName(e.target.value); setVerifyError('') }}
+                  onKeyDown={(e) => e.key === 'Enter' && handleVerifyConfirm()}
                 />
+                {verifyError && <p className="inline-field-error" role="status">{verifyError}</p>}
                 <div className="modal-actions">
-                  <button className="modal-btn cancel" onClick={() => setSelectedRoom(null)}>取消</button>
-                  <button className="modal-btn confirm" onClick={handleVerifyConfirm}>确认</button>
+                  <button type="button" className="modal-btn cancel" onClick={() => { setSelectedRoom(null); setVerifyError('') }}>取消</button>
+                  <button type="button" className="modal-btn confirm" onClick={handleVerifyConfirm}>确认</button>
                 </div>
               </div>
             </div>
@@ -1359,56 +1499,58 @@ function App() {
                 <div className="modal-body">
                   <EvidenceVisual key={selectedClue.id} id={selectedClue.id} />
                   <p>{selectedClue.content}</p>
-                  <div className="detail-actions" style={{ marginTop: '1.5rem', borderTop: '1px solid #333', paddingTop: '1rem' }}>
-                    {!isEditingTag ? (
-                      <button 
-                        className="modal-btn confirm" 
-                        onClick={() => {
-                          const currentLabel = inventory.find(item => item.id === selectedClue.id)?.customLabel || '';
-                          setTempTagValue(currentLabel);
-                          setIsEditingTag(true);
-                        }}
-                      >
-                        标记线索
-                      </button>
-                    ) : (
-                      <div className="inline-edit-tag">
-                        <input 
-                          type="text"
-                          className="inline-tag-input"
-                          autoFocus
-                          value={tempTagValue}
-                          onChange={(e) => setTempTagValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              handleUpdateCustomLabel(selectedClue.id, tempTagValue.trim());
-                              setIsEditingTag(false);
-                            } else if (e.key === 'Escape') {
-                              setIsEditingTag(false);
-                            }
+                  {inventory.some(item => item.id === selectedClue.id) && (
+                    <div className="detail-actions" style={{ marginTop: '1.5rem', borderTop: '1px solid #333', paddingTop: '1rem' }}>
+                      {!isEditingTag ? (
+                        <button 
+                          className="modal-btn confirm" 
+                          onClick={() => {
+                            const currentLabel = inventory.find(item => item.id === selectedClue.id)?.customLabel || '';
+                            setTempTagValue(currentLabel);
+                            setIsEditingTag(true);
                           }}
-                          placeholder="标记文字..."
-                        />
-                        <div className="inline-edit-buttons">
-                          <button 
-                            className="inline-btn confirm"
-                            onClick={() => {
-                              handleUpdateCustomLabel(selectedClue.id, tempTagValue.trim());
-                              setIsEditingTag(false);
+                        >
+                          标记线索
+                        </button>
+                      ) : (
+                        <div className="inline-edit-tag">
+                          <input 
+                            type="text"
+                            className="inline-tag-input"
+                            autoFocus
+                            value={tempTagValue}
+                            onChange={(e) => setTempTagValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleUpdateCustomLabel(selectedClue.id, tempTagValue.trim());
+                                setIsEditingTag(false);
+                              } else if (e.key === 'Escape') {
+                                setIsEditingTag(false);
+                              }
                             }}
-                          >
-                            确认
-                          </button>
-                          <button 
-                            className="inline-btn cancel"
-                            onClick={() => setIsEditingTag(false)}
-                          >
-                            取消
-                          </button>
+                            placeholder="标记文字..."
+                          />
+                          <div className="inline-edit-buttons">
+                            <button 
+                              className="inline-btn confirm"
+                              onClick={() => {
+                                handleUpdateCustomLabel(selectedClue.id, tempTagValue.trim());
+                                setIsEditingTag(false);
+                              }}
+                            >
+                              确认
+                            </button>
+                            <button 
+                              className="inline-btn cancel"
+                              onClick={() => setIsEditingTag(false)}
+                            >
+                              取消
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </SceneInspection>
@@ -1463,7 +1605,21 @@ function App() {
             </div>
             <div className="ending-actions">
               <button className="restart-btn" onClick={handleReturnFromEnding}>返回</button>
-              <button className="restart-btn secondary" onClick={clearSave}>清除存档并重置</button>
+              <button className="restart-btn secondary" onClick={() => setShowResetConfirm(true)}>清除存档并重置</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Save Confirmation Modal */}
+      {showResetConfirm && (
+        <div className="modal-overlay" onClick={() => setShowResetConfirm(false)}>
+          <div className="modal-content reset-confirm-modal" role="dialog" aria-modal="true" aria-label="确认清除存档" onClick={e => e.stopPropagation()}>
+            <h3 className="modal-title">清除所有存档</h3>
+            <p className="reset-confirm-desc">此操作将清空当前新版的所有线索、解锁进度与死神对话记录，且无法撤销。确定要重新开始吗？</p>
+            <div className="modal-actions">
+              <button type="button" className="modal-btn cancel" onClick={() => setShowResetConfirm(false)}>取消</button>
+              <button type="button" className="modal-btn confirm" onClick={clearSave}>确认清除</button>
             </div>
           </div>
         </div>

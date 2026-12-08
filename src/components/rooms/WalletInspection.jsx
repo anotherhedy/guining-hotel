@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import walletArt from '../../assets/closeup-wallet-open.png'
-import daughter from '../../assets/closeup-daughter-school.png'
-import zou from '../../assets/closeup-portrait-zou.png'
+import walletArt from '../../assets/closeup-wallet-open.webp'
+import daughter from '../../assets/closeup-daughter-school.webp'
+import zou from '../../assets/closeup-portrait-zou.webp'
 import './WalletInspection.css'
 
 const items = ['身份证', '女儿照片', '父母病历', '缴费单']
@@ -14,7 +14,7 @@ export default function WalletInspection({ renderItem }) {
     <div className="wallet-stage" aria-label="打开的钱包，四件证物分别插在夹层内">
       <img className="wallet-base" src={walletArt} alt="旧黑皮钱包的打开内衬及夹层" draggable="false" />
       {items.map((label, i) => <div key={label} className={`wallet-slot slot-${i}`}>
-        <button className={`wallet-insert insert-${i}`} aria-label={`向上抽出${label}`} style={{ '--pull': `${pulls[i] * -130}px` }}
+        <button className={`wallet-insert insert-${i}`} aria-label={`向上抽出${label}`} data-extracted={selected === i || undefined} style={{ '--pull': `${pulls[i] * -130}px` }}
           onPointerDown={event => { if (event.button !== 0 || selected !== null) return; event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); gesture.current = { index:i, y:event.clientY, amount:pulls[i] } }}
           onPointerMove={event => { if (gesture.current?.index !== i) return; const amount = Math.max(0, Math.min(1, gesture.current.amount + (gesture.current.y - event.clientY) / 130)); setPulls(values => values.map((v, n) => n === i ? amount : v)) }}
           onPointerUp={event => { if (gesture.current?.index !== i) return; const amount = Math.max(0, Math.min(1, gesture.current.amount + (gesture.current.y - event.clientY) / 130)); gesture.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); setPulls(values => values.map((v, n) => n === i ? (amount >= .45 ? 1 : 0) : v)); if (amount >= .45) setSelected(i) }}

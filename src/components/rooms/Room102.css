@@ -627,10 +627,10 @@
   color: #aaa;
   font-size: 13px;
   text-align: center;
-  margin-bottom: 20px;
-  padding: 8px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 4px;
+  margin-bottom: 16px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
 }
 
 /* 拼图网格 2x2 */
@@ -703,22 +703,22 @@
 
 /* ✅ 不同蜡笔画使用不同图片 - 通过父类控制 */
 .room102-puzzle-10203 .room102-puzzle-piece {
-  background-image: url('../../assets/drawing-10203.png');
+  background-image: url('../../assets/drawing-10203.webp');
 }
 
 .room102-puzzle-10206 .room102-puzzle-piece {
-  background-image: url('../../assets/drawing-10206.png');
+  background-image: url('../../assets/drawing-10206.webp');
 }
 
 /* ✅ 拼图完成后的完整画作显示 */
 .room102-clue-crayon-drawing.puzzle-completed .room102-drawing-paper {
-  background-image: url('../../assets/drawing-10203.png');
+  background-image: url('../../assets/drawing-10203.webp');
   background-size: cover;
   background-position: center;
 }
 
 .room102-family-drawing.puzzle-completed .room102-drawing-content {
-  background-image: url('../../assets/drawing-10206.png');
+  background-image: url('../../assets/drawing-10206.webp');
   background-size: cover;
   background-position: center;
 }

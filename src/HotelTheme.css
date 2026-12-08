@@ -132,6 +132,24 @@
 }
 .hotel-themed .hotel-room-door:focus-visible { outline: none; }
 .hotel-room-door:focus-visible::after { content: ''; position: absolute; bottom: 0; left: 35%; width: 30%; height: 2px; background: #e8bbc4; }
+.hotel-room-door[data-has-new="true"]::before {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 2%;
+  height: 3px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(224, 72, 98, 0.85), rgba(160, 24, 48, 0.25) 65%, transparent 100%);
+  box-shadow: 0 0 12px 3px rgba(210, 48, 76, 0.5);
+  animation: hotel-door-breathe 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes hotel-door-breathe {
+  0%, 100% { opacity: 0.42; transform: scaleX(0.92); }
+  50% { opacity: 0.95; transform: scaleX(1.06); }
+}
 
 .hotel-reset {
   position: absolute;
@@ -242,15 +260,52 @@
 
 .hotel-hit-label,
 .room201-scene-wipe-hint {
-  padding: 5px 9px;
-  border: 1px solid #64505b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: none;
   border-radius: 4px;
-  background: #1b141bec;
+  background: rgba(16, 11, 14, 0.86);
   color: var(--hotel-ink);
   font-size: 12px;
   white-space: nowrap;
   visibility: hidden;
   pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.hotel-hit[data-collected="true"] .hotel-hit-label {
+  border: none;
+  color: #b7a8ae;
+  background: rgba(16, 11, 14, 0.78);
+}
+
+.hotel-hit-collected {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid #594952;
+  color: #9e8f96;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.synthesis-form.synthesis-error {
+  animation: hotel-synthesis-shake 0.42s ease-in-out;
+}
+
+.synthesis-form.synthesis-error .clue-drop-box {
+  border-color: #d6455d;
+  box-shadow: 0 0 0 1px rgba(214, 69, 93, 0.45);
+}
+
+@keyframes hotel-synthesis-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
 }
 
 .hotel-hotspot:not(:has(.hotel-hit-actions)) .hotel-hit:is(:hover, :focus-visible) .hotel-hit-label {
@@ -419,7 +474,25 @@
 .mirror-footer .hotel-collect-action { animation: hotel-inspect-in 200ms ease-out; }
 
 .hotel-themed .left-sidebar .sidebar-content {
-  padding-bottom: 73px;
+  padding-bottom: 24px;
+  overflow-x: hidden;
+}
+
+.hotel-themed .clue-card {
+  padding: 9px 11px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.hotel-themed .clue-title-row {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.hotel-themed .clue-main-title {
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.4;
 }
 
 .hotel-themed .sidebar-title {
@@ -459,7 +532,7 @@
 }
 
 .app-container :is(.start-screen, .ending-screen) {
-  background: linear-gradient(#10060ab8, #10060aeb), url("./assets/hotel-two-floors-black-red-v2.png") center / cover;
+  background: linear-gradient(#10060ab8, #10060aeb), url("./assets/hotel-two-floors-black-red-v2.webp") center / cover;
 }
 
 .app-container :is(.start-title, .ending-title, .truth-title, .final-choice-title) {
@@ -553,9 +626,14 @@
   border-color: #873047;
 }
 
-.hotel-themed :is(.dialog-header, .chat-input-area, .dialog-options, .room102-puzzle-header) {
+.hotel-themed :is(.dialog-header, .chat-input-area, .dialog-options) {
   background: #29101b;
   border-color: var(--hotel-line);
+}
+
+.hotel-themed .room102-puzzle-header {
+  background: transparent;
+  border-color: #582237;
 }
 
 .hotel-themed .dialog-header {
@@ -613,6 +691,313 @@
 .hotel-themed .clue-drop-box.drop-ready { border: 2px solid #f36587; background: #6e1735; color: #fff2f6; box-shadow: 0 0 18px #c2265550; }
 .hotel-themed .clue-drop-box.filled { animation: hotel-slot-arrive 180ms ease-out; }
 @keyframes hotel-slot-arrive { from { transform: scale(0.94); } to { transform: scale(1); } }
+
+/* Unified dark crimson scrollbars (no light default tracks) */
+.hotel-themed .sidebar-content,
+.hotel-themed .inventory-list,
+.hotel-themed .death-dialog .chat-content,
+.hotel-themed .death-dialog .dialog-options,
+.hotel-inspection,
+.ending-screen,
+.start-screen .story-text,
+.truth-content,
+.tips-list {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #6b2334 #160c11;
+}
+
+.hotel-themed .sidebar-content::-webkit-scrollbar,
+.hotel-themed .inventory-list::-webkit-scrollbar,
+.hotel-themed .death-dialog .chat-content::-webkit-scrollbar,
+.hotel-themed .death-dialog .dialog-options::-webkit-scrollbar,
+.hotel-inspection::-webkit-scrollbar,
+.ending-screen::-webkit-scrollbar,
+.start-screen .story-text::-webkit-scrollbar,
+.truth-content::-webkit-scrollbar,
+.tips-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.hotel-themed .sidebar-content::-webkit-scrollbar-track,
+.hotel-themed .inventory-list::-webkit-scrollbar-track,
+.hotel-themed .death-dialog .chat-content::-webkit-scrollbar-track,
+.hotel-themed .death-dialog .dialog-options::-webkit-scrollbar-track,
+.hotel-inspection::-webkit-scrollbar-track,
+.ending-screen::-webkit-scrollbar-track,
+.start-screen .story-text::-webkit-scrollbar-track,
+.truth-content::-webkit-scrollbar-track,
+.tips-list::-webkit-scrollbar-track {
+  background: #140a0f;
+}
+
+.hotel-themed .sidebar-content::-webkit-scrollbar-thumb,
+.hotel-themed .inventory-list::-webkit-scrollbar-thumb,
+.hotel-themed .death-dialog .chat-content::-webkit-scrollbar-thumb,
+.hotel-themed .death-dialog .dialog-options::-webkit-scrollbar-thumb,
+.hotel-inspection::-webkit-scrollbar-thumb,
+.ending-screen::-webkit-scrollbar-thumb,
+.start-screen .story-text::-webkit-scrollbar-thumb,
+.truth-content::-webkit-scrollbar-thumb,
+.tips-list::-webkit-scrollbar-thumb {
+  background: #6b2334;
+  border-radius: 999px;
+}
+
+.hotel-themed .sidebar-content::-webkit-scrollbar-thumb:hover,
+.hotel-themed .inventory-list::-webkit-scrollbar-thumb:hover,
+.hotel-themed .death-dialog .chat-content::-webkit-scrollbar-thumb:hover,
+.hotel-themed .death-dialog .dialog-options::-webkit-scrollbar-thumb:hover,
+.hotel-inspection::-webkit-scrollbar-thumb:hover,
+.ending-screen::-webkit-scrollbar-thumb:hover,
+.start-screen .story-text::-webkit-scrollbar-thumb:hover,
+.truth-content::-webkit-scrollbar-thumb:hover,
+.tips-list::-webkit-scrollbar-thumb:hover {
+  background: #9c344c;
+}
+
+/* Death chat smooth reveal, dividers, thinking dots, and teaser bubble */
+.death-dialog .chat-message {
+  animation: death-msg-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes death-msg-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.death-dialog .chat-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+  color: #a97c8a;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  animation: death-msg-in 220ms ease-out both;
+}
+
+.death-dialog .chat-divider::before,
+.death-dialog .chat-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(168, 52, 78, 0.55), transparent);
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 2px;
+}
+
+.thinking-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d995a6;
+  animation: death-dot-pulse 1.1s ease-in-out infinite;
+}
+
+.thinking-dots i:nth-child(2) { animation-delay: 0.18s; }
+.thinking-dots i:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes death-dot-pulse {
+  0%, 80%, 100% { opacity: 0.28; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
+
+.death-teaser-bubble {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 7px 12px;
+  border: 1px solid #8a2c40;
+  border-radius: 6px;
+  background: #1b0a12f2;
+  color: #f4d6df;
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  animation: death-teaser-in 260ms ease-out both;
+}
+
+.death-teaser-bubble::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 6px solid #8a2c40;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+@keyframes death-teaser-in {
+  from { opacity: 0; transform: translate(8px, -50%); }
+  to { opacity: 1; transform: translate(0, -50%); }
+}
+
+/* Scene transition shell */
+.hotel-stage-shell {
+  grid-area: 2 / 2;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+
+.hotel-stage-shell.is-fading {
+  opacity: 0;
+}
+
+.hotel-stage-shell > .hotel-hall,
+.hotel-stage-shell > .hotel-room-view {
+  grid-area: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Inline field error feedback (replacing native alert) */
+.inline-field-error {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 2px solid #d94661;
+  border-radius: 3px;
+  background: rgba(168, 28, 52, 0.16);
+  color: #f6b3c0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  animation: death-msg-in 160ms ease-out both;
+}
+
+/* Unified secondary modals */
+.app-container .modal-content,
+.app-container .room101-modal-content {
+  background: #1a0c13;
+  border: 1px solid #78273a;
+  border-radius: 8px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
+}
+
+.app-container .modal-title,
+.app-container .room101-modal-title {
+  border-bottom: 1px solid #4e1c2b;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.reset-confirm-desc {
+  margin: 0 0 18px;
+  color: #d6c1cd;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+}
+
+/* In-slot indicator & drag guidance */
+.hotel-themed .clue-card[data-in-slot="true"] {
+  border-color: #d94c6a;
+  box-shadow: 0 0 0 1px rgba(217, 76, 106, 0.35);
+}
+
+.in-slot-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid #b53a55;
+  background: rgba(181, 58, 85, 0.24);
+  color: #ffd6df;
+  white-space: nowrap;
+}
+
+.clue-drop-container[data-dragging-clue="true"] .clue-drop-box:not(.filled) {
+  border: 1px dashed #c84461;
+  background: rgba(140, 26, 50, 0.22);
+  color: #f4ccd6;
+  animation: hotel-slot-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes hotel-slot-pulse {
+  0%, 100% { border-color: rgba(200, 68, 97, 0.45); }
+  50% { border-color: rgba(243, 101, 135, 0.95); }
+}
+
+/* Dual-truth phase sublabel & dossier matrix */
+.truth-phase-hint {
+  margin: 8px 0 0;
+  color: #bfa6b0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+}
+
+.truth-dossier-list {
+  display: grid;
+  gap: 8px;
+}
+
+.truth-dossier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #481d2a;
+  border-radius: 5px;
+  background: rgba(34, 13, 21, 0.72);
+}
+
+.truth-dossier-name {
+  color: #f1dfe5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.truth-dossier-badges {
+  display: flex;
+  gap: 6px;
+}
+
+.truth-dossier-chip {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  border: 1px solid #7f293d;
+  background: #3d1221;
+  color: #fce2e8;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.truth-dossier-chip.done:hover {
+  background: #611b32;
+  border-color: #c24260;
+}
+
+.truth-dossier-chip.pending {
+  border-color: #3d2c33;
+  background: rgba(255, 255, 255, 0.03);
+  color: #7c6b72;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotel-stage-shell,
+  .death-dialog .chat-message,
+  .death-dialog .chat-divider,
+  .death-teaser-bubble,
+  .clue-drop-container[data-dragging-clue="true"] .clue-drop-box:not(.filled) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
 .hotel-inspection {
   box-sizing: border-box;

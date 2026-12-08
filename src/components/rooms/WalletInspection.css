@@ -4,7 +4,8 @@
 .wallet-slot { position:absolute; width:30%; height:42%; clip-path:inset(-200px -15px 0); }
 .wallet-slot.slot-0 { left:11%; top:9%; z-index:2; }.wallet-slot.slot-1 { left:11%; top:32%; z-index:3; }.wallet-slot.slot-2 { left:56%; top:9%; width:19%; z-index:2; }.wallet-slot.slot-3 { left:75%; top:9%; width:18%; z-index:3; }
 .wallet-inspection .wallet-insert { position:absolute; inset:0 4% auto; height:84%; padding:0; border:0; border-radius:4px; box-shadow:0 5px 7px #0008; cursor:grab; touch-action:none; user-select:none; transform:translateY(var(--pull)); z-index:1; background:#d2c2a3; color:#242020; font:12px/1.7 "SimSun",serif; overflow:hidden; }
-.wallet-insert:not(:active) { transition:transform 220ms cubic-bezier(.2,.7,.2,1); }.wallet-insert:active { cursor:grabbing; }.wallet-insert:focus-visible { outline:2px solid #ecb6bf; outline-offset:2px; }
+.wallet-insert:not(:active) { transition:transform 220ms cubic-bezier(.2,.7,.2,1),opacity 160ms ease-out; }.wallet-insert:active { cursor:grabbing; }.wallet-insert:focus-visible { outline:2px solid #ecb6bf; outline-offset:2px; }
+.wallet-insert[data-extracted="true"] { opacity:0; pointer-events:none; }
 .wallet-pocket-lip { position:absolute; left:0; right:0; top:37%; bottom:-1px; z-index:2; pointer-events:none; border-top:2px solid #76604b; border-radius:6px 6px 0 0; background:linear-gradient(170deg,#29221e,#171310 70%,#35281e); box-shadow:0 -3px 5px #0007,inset 0 2px 3px #b7a28230; }
 .wallet-pocket-lip::after { content:''; position:absolute; inset:7px 6px; border:1px dashed #715b43; border-top:0; opacity:.6; }
 .wallet-mini-id { display:flex; height:100%; justify-content:space-between; gap:5px; padding:8px; text-align:left; font-size:clamp(6px,1vw,10px); background:linear-gradient(135deg,#e7eff6,#c8d8e4); }

@@ -11,7 +11,10 @@ export default function RoomHotspot({ at, label, onClick, collected = false, art
     >
       <button type="button" className="hotel-hit" aria-label={label} data-collected={collected} onClick={onClick}>
         {artwork}
-        <span className="hotel-hit-label" aria-hidden="true">{label}</span>
+        <span className="hotel-hit-label" aria-hidden="true">
+          {label}
+          {collected && <em className="hotel-hit-collected">已收录</em>}
+        </span>
       </button>
       {children && <div className="hotel-hit-actions">{children}</div>}
     </div>
