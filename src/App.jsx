@@ -12,6 +12,7 @@ import './GeminiInteraction.css'
 import './EvidenceVisual.css'
 import './FirstBatchGemini.css'
 import './EvidencePaper.css'
+import './MobileAdaptation.css'
 import hotelArt from './assets/hotel-two-floors-black-red-v2.webp'
 
 // Typewriter Component moved outside to prevent unmounting/remounting on every App render
@@ -108,6 +109,21 @@ function App() {
   const [synthesisError, setSynthesisError] = useState('')
   const [verifyError, setVerifyError] = useState('')
   const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const [showSaveManager, setShowSaveManager] = useState(false)
+  const [exportedSaveCode, setExportedSaveCode] = useState('')
+  const [importCodeInput, setImportCodeInput] = useState('')
+  const [saveManagerFeedback, setSaveManagerFeedback] = useState({ type: '', text: '' })
+  const [isMobileLayout, setIsMobileLayout] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(max-width: 768px), ((max-height: 500px) and (orientation: landscape))').matches
+  })
+  const [isTouchDevice, setIsTouchDevice] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(hover: none), (pointer: coarse)').matches
+  })
+  const [isMobileWorkbenchOpen, setIsMobileWorkbenchOpen] = useState(false)
+  const [mobileWorkbenchTab, setMobileWorkbenchTab] = useState('synthesis')
+  const [mobileViewportHeight, setMobileViewportHeight] = useState(null)
   const [sceneFading, setSceneFading] = useState(false)
   const [deathTeaser, setDeathTeaser] = useState('')
   const teaserTimerRef = useRef(null)
@@ -156,10 +172,47 @@ function App() {
       setIsDeathDialogOpen(false)
       setShowGameTips(false)
       setShowResetConfirm(false)
+      setShowSaveManager(false)
+      setIsMobileWorkbenchOpen(false)
     }
     window.addEventListener('keydown', closeOverlay)
     return () => window.removeEventListener('keydown', closeOverlay)
   }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mobileQuery = window.matchMedia('(max-width: 768px), ((max-height: 500px) and (orientation: landscape))')
+    const touchQuery = window.matchMedia('(hover: none), (pointer: coarse)')
+    const syncMedia = () => {
+      setIsMobileLayout(mobileQuery.matches)
+      setIsTouchDevice(touchQuery.matches)
+      if (!mobileQuery.matches) {
+        setIsMobileWorkbenchOpen(false)
+      }
+    }
+    syncMedia()
+    mobileQuery.addEventListener('change', syncMedia)
+    touchQuery.addEventListener('change', syncMedia)
+    return () => {
+      mobileQuery.removeEventListener('change', syncMedia)
+      touchQuery.removeEventListener('change', syncMedia)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isMobileLayout || typeof window === 'undefined' || !window.visualViewport) return
+    const vv = window.visualViewport
+    const syncViewport = () => {
+      const keyboardLikelyOpen = window.innerHeight - vv.height > 100
+      setMobileViewportHeight(keyboardLikelyOpen ? Math.round(vv.height) : null)
+    }
+    syncViewport()
+    vv.addEventListener('resize', syncViewport)
+    return () => {
+      vv.removeEventListener('resize', syncViewport)
+      setMobileViewportHeight(null)
+    }
+  }, [isMobileLayout])
 
   // State for Death Dialog Chat
   const [chatHistory, setChatHistory] = useState(() => JSON.parse(localStorage.getItem('chatHistory')) || [
@@ -228,6 +281,69 @@ function App() {
   const clearSave = () => {
     localStorage.clear()
     window.location.reload()
+  }
+
+  const openSaveManager = () => {
+    setSaveManagerFeedback({ type: '', text: '' })
+    setImportCodeInput('')
+    const result = localStorage.exportSaveCode()
+    setExportedSaveCode(result.ok ? result.code : '')
+    setShowSaveManager(true)
+  }
+
+  const handleCopySaveCode = async () => {
+    const result = localStorage.exportSaveCode()
+    if (!result.ok) {
+      setExportedSaveCode('')
+      setSaveManagerFeedback({ type: 'error', text: result.error })
+      return
+    }
+    setExportedSaveCode(result.code)
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(result.code)
+      } else {
+        const helper = document.createElement('textarea')
+        helper.value = result.code
+        helper.setAttribute('readonly', '')
+        helper.style.position = 'fixed'
+        helper.style.opacity = '0'
+        document.body.appendChild(helper)
+        helper.select()
+        document.execCommand('copy')
+        document.body.removeChild(helper)
+      }
+      setSaveManagerFeedback({ type: 'success', text: '存档码已复制到剪贴板，可粘贴保存或在其它设备导入。' })
+    } catch {
+      setSaveManagerFeedback({ type: 'success', text: '存档码已生成，请手动全选下方文本框复制。' })
+    }
+  }
+
+  const handleImportSaveCode = () => {
+    const result = localStorage.importSaveCode(importCodeInput)
+    if (!result.ok) {
+      setSaveManagerFeedback({ type: 'error', text: result.error })
+      return
+    }
+    setSaveManagerFeedback({ type: 'success', text: '存档导入成功，正在恢复进度…' })
+    setTimeout(() => window.location.reload(), 350)
+  }
+
+  const handleToggleClueInSlot = (item) => {
+    const existingIndex = synthesisSlots.findIndex(slot => slot && slot.id === item.id)
+    if (existingIndex !== -1) {
+      handleRemoveFromSlot(existingIndex)
+      return
+    }
+    const emptyIndex = synthesisSlots.findIndex(slot => !slot)
+    if (emptyIndex === -1) {
+      triggerSynthesisError('合成栏已满（最多 3 条），点击上方槽位可移出')
+      return
+    }
+    const newSlots = [...synthesisSlots]
+    newSlots[emptyIndex] = item
+    setSynthesisSlots(newSlots)
+    setSynthesisError('')
   }
   
   // Drag and Drop Handlers
@@ -965,7 +1081,10 @@ function App() {
       
           {/* Hotel Main Screen */}
       {(gameStatus === 'hotel' || gameStatus === 'room') && (
-        <div className="hotel-screen hotel-themed">
+        <div
+          className={`hotel-screen hotel-themed${isMobileLayout ? ' is-mobile-layout' : ''}`}
+          style={mobileViewportHeight ? { '--mobile-vv-height': `${mobileViewportHeight}px` } : undefined}
+        >
           <header className="hotel-header">
             {inRoom ? (
               <button type="button" className="hotel-control hotel-back" onClick={returnToHotel}>← 返回旅馆</button>
@@ -985,20 +1104,30 @@ function App() {
             </div>
             <div className="hotel-header-controls">
               <a className="hotel-version-link" href={window.location.pathname}>版本选择</a>
-              <button
-                type="button"
-                className="hotel-control"
-                aria-controls="hotel-inventory"
-                aria-expanded={isLeftOpen}
-                onClick={() => setIsLeftOpen(open => !open)}
-              >线索</button>
-              <button
-                type="button"
-                className="hotel-control"
-                aria-controls="hotel-synthesis"
-                aria-expanded={isRightOpen}
-                onClick={() => setIsRightOpen(open => !open)}
-              >合成真相</button>
+              {isMobileLayout ? (
+                <button
+                  type="button"
+                  className="hotel-control mobile-save-trigger"
+                  onClick={openSaveManager}
+                >存档</button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="hotel-control"
+                    aria-controls="hotel-inventory"
+                    aria-expanded={isLeftOpen}
+                    onClick={() => setIsLeftOpen(open => !open)}
+                  >线索</button>
+                  <button
+                    type="button"
+                    className="hotel-control"
+                    aria-controls="hotel-synthesis"
+                    aria-expanded={isRightOpen}
+                    onClick={() => setIsRightOpen(open => !open)}
+                  >合成真相</button>
+                </>
+              )}
             </div>
           </header>
           {/* Notification Toast */}
@@ -1087,6 +1216,20 @@ function App() {
                                   {item.customLabel}
                                 </span>
                               )}
+                              {!isMobileLayout && isTouchDevice && (
+                                <button
+                                  type="button"
+                                  className={`touch-slot-toggle${isInSlot ? ' active' : ''}`}
+                                  aria-label={isInSlot ? `从合成栏移出${item.title}` : `投入合成栏：${item.title}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    if (!isRightOpen) setIsRightOpen(true)
+                                    handleToggleClueInSlot(item)
+                                  }}
+                                >
+                                  {isInSlot ? '已投入' : '+投入'}
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
@@ -1147,7 +1290,7 @@ function App() {
                   })}
                 </nav>
               </div>
-              <button type="button" className="hotel-control hotel-reset" onClick={() => setShowResetConfirm(true)}>清除所有存档</button>
+              <button type="button" className="hotel-control hotel-reset" onClick={openSaveManager}>存档管理</button>
             </main>
           ) : (
             <RoomManager
@@ -1274,7 +1417,299 @@ function App() {
             </div>
           </div>
           
-          {/* Floating Death Icon */}
+          {/* Mobile Unified Workbench Drawer (Synthesis + Inventory + Dossier) */}
+          {isMobileLayout && isMobileWorkbenchOpen && (
+            <div
+              className="mobile-workbench-overlay"
+              onClick={() => setIsMobileWorkbenchOpen(false)}
+            >
+              <section
+                id="mobile-workbench"
+                className="mobile-workbench-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="线索与真相合成"
+                onClick={e => e.stopPropagation()}
+              >
+                <div className="mobile-workbench-header">
+                  <div className="mobile-workbench-tabs" role="tablist" aria-label="推理工作台">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileWorkbenchTab === 'synthesis'}
+                      className={`mobile-workbench-tab${mobileWorkbenchTab === 'synthesis' ? ' active' : ''}`}
+                      onClick={() => setMobileWorkbenchTab('synthesis')}
+                    >
+                      推理合成
+                      <span className="mobile-tab-count">{inventory.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileWorkbenchTab === 'dossier'}
+                      className={`mobile-workbench-tab${mobileWorkbenchTab === 'dossier' ? ' active' : ''}`}
+                      onClick={() => setMobileWorkbenchTab('dossier')}
+                    >
+                      案件档案
+                      <span className="mobile-tab-count">
+                        {truth1CompletedNames.length + truth2CompletedNames.length}/{hasTriggeredTruthAll ? 12 : 6}
+                      </span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="mobile-workbench-close"
+                    aria-label="关闭推理工作台"
+                    onClick={() => setIsMobileWorkbenchOpen(false)}
+                  >×</button>
+                </div>
+
+                {mobileWorkbenchTab === 'synthesis' ? (
+                  <div className="mobile-workbench-body">
+                    <div className={`mobile-synthesis-sticky ${synthesisErrorPulse ? 'synthesis-error' : ''}`}>
+                      <div className="mobile-progress-row">
+                        <span>还原进度 {truth1CompletedNames.length + truth2CompletedNames.length}/{hasTriggeredTruthAll ? 12 : 6}</span>
+                        <span className="mobile-progress-hint">
+                          {hasTriggeredTruthAll ? '重审证物，寻找另一重解释' : '点选下方 3 条线索投入槽位'}
+                        </span>
+                      </div>
+                      <div className="mobile-name-row">
+                        <input
+                          type="text"
+                          className="name-input mobile-name-input"
+                          placeholder="输入住户姓名"
+                          value={synthesisName}
+                          onChange={(e) => { setSynthesisName(e.target.value); setSynthesisError('') }}
+                          onKeyDown={(e) => e.key === 'Enter' && handleSynthesize()}
+                        />
+                        <button type="button" className="synthesize-btn mobile-synth-submit" onClick={handleSynthesize}>
+                          合成
+                        </button>
+                      </div>
+                      <div className="mobile-slot-grid">
+                        {synthesisSlots.map((slot, index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            className={`mobile-slot-chip${slot ? ' filled' : ''}`}
+                            onClick={() => slot && handleRemoveFromSlot(index)}
+                            aria-label={slot ? `移出槽位 ${index + 1}：${slot.title}` : `空槽位 ${index + 1}`}
+                          >
+                            {slot ? (
+                              <>
+                                <span className="mobile-slot-text">{slot.title}</span>
+                                <span className="mobile-slot-remove" aria-hidden="true">×</span>
+                              </>
+                            ) : (
+                              <span className="mobile-slot-placeholder">线索 {index + 1}</span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                      {synthesisError && <p className="inline-field-error" role="status">{synthesisError}</p>}
+                    </div>
+
+                    <div className="mobile-clue-scroll">
+                      {inventory.length === 0 ? (
+                        <div className="empty-tip">暂无收集的线索，先去房间查验物件吧</div>
+                      ) : (
+                        Object.entries(getGroupedInventory()).map(([groupName, items]) => (
+                          <div key={groupName} className="inventory-group">
+                            <h3 className="inventory-group-title">{groupName}</h3>
+                            {items.map((item) => {
+                              const normalizedId = normalizeClueId(item.id)
+                              const isRelatedToT1 = Object.values(truthClueMap).some(config =>
+                                config.truth1.includes(normalizedId)
+                              )
+                              const isInCompletedT1 = truth1CompletedNames.some(name =>
+                                truthClueMap[name]?.truth1.includes(normalizedId)
+                              )
+                              const isInCompletedT2 = truth2CompletedNames.some(name =>
+                                truthClueMap[name]?.truth2.includes(normalizedId)
+                              )
+                              let cardClass = 'mobile-clue-row'
+                              let showT1Label = false
+                              if (!hasTriggeredTruthAll) {
+                                if (isInCompletedT1) cardClass += ' success-gray'
+                              } else {
+                                if (isRelatedToT1) showT1Label = true
+                                if (isInCompletedT2) cardClass += ' success-gray'
+                              }
+                              const isInSlot = synthesisSlots.some(slot => slot && slot.id === item.id)
+                              return (
+                                <div key={item.id} className={cardClass} data-in-slot={isInSlot || undefined}>
+                                  <button
+                                    type="button"
+                                    className="mobile-clue-pick"
+                                    onClick={() => handleToggleClueInSlot(item)}
+                                    aria-pressed={isInSlot}
+                                  >
+                                    <span className={`mobile-pick-indicator${isInSlot ? ' checked' : ''}`} aria-hidden="true">
+                                      {isInSlot ? '✓' : '+'}
+                                    </span>
+                                    <span className="mobile-clue-meta">
+                                      <span className="clue-main-title">{item.title}</span>
+                                      <span className="mobile-clue-tags">
+                                        {isInSlot && <span className="in-slot-tag">已放入</span>}
+                                        {showT1Label && <span className="t1-tag">t1</span>}
+                                        {item.customLabel && (
+                                          <span className="custom-clue-label">{item.customLabel}</span>
+                                        )}
+                                      </span>
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="mobile-clue-inspect"
+                                    onClick={() => setSelectedClue(item)}
+                                    aria-label={`查看${item.title}详情`}
+                                  >
+                                    查看
+                                  </button>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mobile-dossier-scroll">
+                    <div className="truth-progress-container">
+                      <div className="truth-progress-label">
+                        还原进度: {truth1CompletedNames.length + truth2CompletedNames.length}/{hasTriggeredTruthAll ? 12 : 6}
+                      </div>
+                      <div className="truth-progress-bar-bg">
+                        <div
+                          className="truth-progress-bar-fill"
+                          style={{
+                            width: `${((truth1CompletedNames.length + truth2CompletedNames.length) / (hasTriggeredTruthAll ? 12 : 6)) * 100}%`
+                          }}
+                        />
+                      </div>
+                      <p className="truth-phase-hint">
+                        {hasTriggeredTruthAll ? '重审证物，寻找另一重解释' : '还原 6 位住户的死因'}
+                      </p>
+                    </div>
+                    {truth1CompletedNames.length === 0 && truth2CompletedNames.length === 0 ? (
+                      <div className="empty-tip">尚未还原任何住户的真相</div>
+                    ) : (
+                      <div className="truth-dossier-list">
+                        {Object.keys(truthClueMap).map(name => {
+                          const hasT1 = truth1CompletedNames.includes(name)
+                          const hasT2 = truth2CompletedNames.includes(name)
+                          if (!hasT1 && !hasT2 && !hasTriggeredTruthAll) return null
+                          return (
+                            <div key={name} className="truth-dossier-row">
+                              <span className="truth-dossier-name">{name}</span>
+                              <div className="truth-dossier-badges">
+                                <button
+                                  type="button"
+                                  className={`truth-dossier-chip ${hasT1 ? 'done' : 'pending'}`}
+                                  disabled={!hasT1}
+                                  onClick={() => {
+                                    if (!hasT1) return
+                                    setIsMobileWorkbenchOpen(false)
+                                    handleShowTruthReview(name, 1)
+                                  }}
+                                >
+                                  {hasTriggeredTruthAll ? '真相 1' : '真相'}
+                                </button>
+                                {hasTriggeredTruthAll && (
+                                  <button
+                                    type="button"
+                                    className={`truth-dossier-chip ${hasT2 ? 'done' : 'pending'}`}
+                                    disabled={!hasT2}
+                                    onClick={() => {
+                                      if (!hasT2) return
+                                      setIsMobileWorkbenchOpen(false)
+                                      handleShowTruthReview(name, 2)
+                                    }}
+                                  >
+                                    真相 2
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* Mobile Bottom Navigation Bar */}
+          {isMobileLayout && (
+            <nav className="mobile-bottom-nav" aria-label="主导航">
+              {!isDeathDialogOpen && deathTeaser && (
+                <button
+                  type="button"
+                  className="mobile-death-teaser"
+                  onClick={() => {
+                    setIsMobileWorkbenchOpen(false)
+                    setIsDeathDialogOpen(true)
+                    setHasUnread(false)
+                    setDeathTeaser('')
+                  }}
+                >
+                  {deathTeaser}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`mobile-nav-btn${!isMobileWorkbenchOpen && !isDeathDialogOpen ? ' active' : ''}`}
+                onClick={() => {
+                  setIsMobileWorkbenchOpen(false)
+                  setIsDeathDialogOpen(false)
+                }}
+              >
+                <span className="mobile-nav-label">{inRoom ? `${currentRoomId} 房` : '大厅'}</span>
+              </button>
+              <button
+                type="button"
+                className={`mobile-nav-btn${isMobileWorkbenchOpen ? ' active' : ''}`}
+                aria-expanded={isMobileWorkbenchOpen}
+                aria-controls="mobile-workbench"
+                onClick={() => {
+                  setIsDeathDialogOpen(false)
+                  setIsMobileWorkbenchOpen(open => !open)
+                }}
+              >
+                <span className="mobile-nav-label">推理</span>
+                <span className="mobile-nav-badge">
+                  {synthesisSlots.filter(Boolean).length > 0
+                    ? `${synthesisSlots.filter(Boolean).length}/3`
+                    : inventory.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`mobile-nav-btn${isDeathDialogOpen ? ' active' : ''}`}
+                aria-expanded={isDeathDialogOpen}
+                onClick={() => {
+                  const nextOpen = !isDeathDialogOpen
+                  setIsMobileWorkbenchOpen(false)
+                  setIsDeathDialogOpen(nextOpen)
+                  if (nextOpen) {
+                    setHasUnread(false)
+                    setDeathTeaser('')
+                  }
+                }}
+              >
+                <span className="mobile-nav-label">死神</span>
+                {(hasUnread || canTriggerDialogue1_5 || canTriggerDialogue3) && !isDeathDialogOpen && (
+                  <span className="mobile-nav-dot" aria-label="有新消息" />
+                )}
+              </button>
+            </nav>
+          )}
+
+          {/* Floating Death Icon (Desktop only) */}
+          {!isMobileLayout && (
           <div 
             className={`death-icon-container ${isDragging ? 'dragging' : ''}`}
             onMouseDown={handleMouseDown}
@@ -1321,19 +1756,20 @@ function App() {
               </div>
             </div>
           </div>
+          )}
             
           {/* Death Dialog */}
           {isDeathDialogOpen && (
             <div 
-              className="death-dialog"
-              style={{
+              className={`death-dialog${isMobileLayout ? ' mobile-death-dialog' : ''}`}
+              style={isMobileLayout ? undefined : {
                 left: `${Math.max(12, Math.min(iconPos.x, window.innerWidth - 452))}px`,
                 top: `${Math.max(12, Math.min(iconPos.y - 590, window.innerHeight - 592))}px`,
                 position: 'fixed'
               }}
             >
               <div className="dialog-header" onMouseDown={event => {
-                if (event.target.closest('button,.close-btn')) return
+                if (isMobileLayout || event.target.closest('button,.close-btn')) return
                 dragOffset.current = { x: event.clientX - iconPos.x, y: event.clientY - iconPos.y }
                 setIsDragging(true)
               }}>
@@ -1606,6 +2042,90 @@ function App() {
             <div className="ending-actions">
               <button className="restart-btn" onClick={handleReturnFromEnding}>返回</button>
               <button className="restart-btn secondary" onClick={() => setShowResetConfirm(true)}>清除存档并重置</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save Code & Reset Manager Modal */}
+      {showSaveManager && (
+        <div className="modal-overlay" onClick={() => setShowSaveManager(false)}>
+          <div
+            className="modal-content save-manager-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="存档管理"
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 className="modal-title">存档管理</h3>
+            <p className="save-manager-hint">
+              可导出存档码备份当前进度，或在手机与电脑间跨设备续玩。
+            </p>
+
+            <div className="save-manager-section">
+              <div className="save-section-head">
+                <span>导出当前存档</span>
+                <button type="button" className="modal-btn confirm save-inline-btn" onClick={handleCopySaveCode}>
+                  复制存档码
+                </button>
+              </div>
+              {exportedSaveCode ? (
+                <textarea
+                  className="save-code-box"
+                  readOnly
+                  rows={3}
+                  value={exportedSaveCode}
+                  aria-label="当前存档码"
+                  onFocus={e => e.target.select()}
+                />
+              ) : (
+                <p className="save-empty-note">当前暂无可导出的进度记录。</p>
+              )}
+            </div>
+
+            <div className="save-manager-section">
+              <label className="save-section-label" htmlFor="save-code-import-input">
+                导入存档码（将覆盖当前进度）
+              </label>
+              <textarea
+                id="save-code-import-input"
+                className="save-code-box"
+                rows={3}
+                placeholder="粘贴以 GN2: 开头的存档码..."
+                value={importCodeInput}
+                onChange={e => {
+                  setImportCodeInput(e.target.value)
+                  if (saveManagerFeedback.text) setSaveManagerFeedback({ type: '', text: '' })
+                }}
+              />
+              <button type="button" className="modal-btn confirm save-import-btn" onClick={handleImportSaveCode}>
+                导入并恢复进度
+              </button>
+            </div>
+
+            {saveManagerFeedback.text && (
+              <p
+                className={saveManagerFeedback.type === 'error' ? 'inline-field-error' : 'save-feedback-success'}
+                role="status"
+              >
+                {saveManagerFeedback.text}
+              </p>
+            )}
+
+            <div className="save-manager-footer">
+              <button
+                type="button"
+                className="modal-btn save-danger-btn"
+                onClick={() => {
+                  setShowSaveManager(false)
+                  setShowResetConfirm(true)
+                }}
+              >
+                清除所有存档
+              </button>
+              <button type="button" className="modal-btn cancel" onClick={() => setShowSaveManager(false)}>
+                关闭
+              </button>
             </div>
           </div>
         </div>

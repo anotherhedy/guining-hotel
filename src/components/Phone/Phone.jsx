@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { gameStorage } from '../../gameStorage'
 import './PhoneReal.css'
 
@@ -40,7 +41,7 @@ export default function Phone({ isOpen, onClose, password, passwordHint, apps = 
   const clock = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
   const contacts = chatData.contacts || []
   const title = contact?.name || (article ? '新闻详情' : momentsOpen ? '朋友圈' : app === 'wechat' ? ({ chat: '微信', contacts: '通讯录', discover: '发现', me: '我' }[tab]) : app === 'news' ? '新闻收藏' : '行车记录')
-  return <div className="prop-phone-overlay" onClick={close}>
+  const overlay = <div className="prop-phone-overlay" onClick={close}>
     <section className="prop-phone" role="dialog" aria-modal="true" aria-label={`${owner}的手机`} onClick={e => e.stopPropagation()}>
       <button className="pp-close" aria-label="关闭手机" onClick={close}>×</button>
       <div className={`pp-screen ${!app || isLocked ? 'pp-wallpaper' : ''}`}>
@@ -69,6 +70,8 @@ export default function Phone({ isOpen, onClose, password, passwordHint, apps = 
       </div>
     </section>
   </div>
+  const portalRoot = typeof document !== 'undefined' ? document.getElementById('root') : null
+  return portalRoot ? createPortal(overlay, portalRoot) : overlay
 }
 
 function Avatar({ name }) { return <span className="pp-avatar" title={name} aria-hidden="true"><Icon name="person" /></span> }
